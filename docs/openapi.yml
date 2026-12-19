@@ -2652,12 +2652,16 @@ components:
               properties:
                 model:
                   type: string
-                  enum:
+                  minLength: 1
+                  examples:
                   - gpt-4o-transcribe
                   - gpt-4o-mini-transcribe
                   - gpt-4o-transcribe-diarize
                   - gpt-transcribe
-                  description: The OpenAI model to use for transcription
+                  description: The model to use for transcription. With OpenAI, one
+                    of the listed models. With an OpenAI-compatible server (set a base
+                    URL in the project's OpenAI credentials), any model name that server
+                    serves, for example whisper-large-v3.
                 prompt:
                   type: string
                   description: Optional prompt to use for the OpenAI transcription

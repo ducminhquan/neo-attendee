@@ -6,12 +6,44 @@ import subprocess
 import threading
 import time
 from typing import Any, Callable, Dict, List, Sequence
+from urllib.parse import urlparse
 
 import requests
 
 from bots.models import Credentials, Recording, ThirdPartyTranscriptionJob, ThirdPartyTranscriptionJobStates, TranscriptionFailureReasons, TranscriptionProviders, TranscriptionSettings, Utterance
 
 logger = logging.getLogger(__name__)
+
+
+OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
+
+
+def openai_base_url_validation_error(base_url):
+    """Return why a project-level OpenAI-compatible base URL can't be used, or None if it can."""
+    parsed = urlparse(base_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return "Base URL must be an absolute http or https URL, for example https://api.groq.com/openai/v1"
+
+    allowlist = os.getenv("OPENAI_BASE_URL_PREFIX_ALLOWLIST")
+    if allowlist and not any(base_url.startswith(prefix.strip()) for prefix in allowlist.split(",") if prefix.strip()):
+        return "Base URL is not allowed on this server (see OPENAI_BASE_URL_PREFIX_ALLOWLIST)"
+
+    return None
+
+
+def get_openai_base_url(openai_credentials):
+    """Return (base_url, error). Uses the project base URL if set, else the OPENAI_BASE_URL env var, else OpenAI's API.
+
+    The project base URL is re-validated on every call so that tightening OPENAI_BASE_URL_PREFIX_ALLOWLIST
+    also covers URLs saved before the change.
+    """
+    project_base_url = openai_credentials.get("base_url")
+    if project_base_url:
+        error = openai_base_url_validation_error(project_base_url)
+        if error:
+            return None, error
+        return project_base_url.rstrip("/"), None
+    return os.getenv("OPENAI_BASE_URL", OPENAI_DEFAULT_BASE_URL).rstrip("/"), None
 
 
 def is_retryable_failure(failure_data):

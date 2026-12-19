@@ -133,14 +133,26 @@ $50 in free credits for new users.
 
 Cheaper then the other providers, but less accurate and often chooses the wrong language when the language is not specified in advance. Can transcribe audio where the speaker is switching languages in the middle of a sentence. Lacks word-level timestamps.
 
-#### Note on custom OpenAI proxy servers
+#### OpenAI-compatible servers
 
-To use a custom OpenAI-compatible endpoint (such as a proxy server or alternative model provider), set these environment variables:
+The OpenAI provider works with any server that implements OpenAI's `POST /v1/audio/transcriptions` endpoint, such as [vLLM](https://docs.vllm.ai/), [Speaches](https://speaches.ai/) (faster-whisper-server), [LocalAI](https://localai.io/) or [Groq](https://console.groq.com/docs/speech-to-text).
+
+**Per project.** In Settings > Credentials, edit the OpenAI credentials and fill in **Base URL** with the server's API root, including the version path (for example `https://api.groq.com/openai/v1` or `http://whisper.internal:8000/v1`). Requests then go to `<Base URL>/audio/transcriptions` with the API key as a bearer token. If the server needs no key, enter any placeholder. Leave Base URL empty to use OpenAI.
+
+Then set the model your server serves when creating the bot:
+
+```json
+"transcription_settings": {"openai": {"model": "whisper-large-v3"}}
+```
+
+`model` accepts any name; the OpenAI models (`gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize`, `gpt-transcribe`) are listed as examples. An unknown model name fails at transcription time with the server's error, recorded on the utterance.
+
+**Instance-wide (self-hosting).** These environment variables apply to projects whose OpenAI credentials have no Base URL:
 
 - `OPENAI_BASE_URL`: The base URL for your custom endpoint (default: `https://api.openai.com/v1`)
-- `OPENAI_MODEL_NAME`: The model name to use for transcription (default: `gpt-4o-transcribe`)
+- `OPENAI_MODEL_NAME`: The default model when a bot doesn't set one (default: `gpt-4o-transcribe`)
 
-Example: `OPENAI_BASE_URL=https://your-proxy.com/v1` and `OPENAI_MODEL_NAME=whisper-large-v3`
+**Restricting endpoints.** On a shared instance, set `OPENAI_BASE_URL_PREFIX_ALLOWLIST` to a comma-separated list of URL prefixes (for example `https://api.openai.com/,https://api.groq.com/`). Base URLs outside the list can't be saved, and stored ones outside it are not called. End each prefix with `/` so that look-alike hosts don't match. When unset, any http or https URL is allowed.
 
 ### Custom Async (Bring Your Own Platform)
 
