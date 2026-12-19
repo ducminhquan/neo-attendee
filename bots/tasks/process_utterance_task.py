@@ -9,7 +9,7 @@ from celery import shared_task
 logger = logging.getLogger(__name__)
 
 from bots.models import Credentials, RecordingManager, TranscriptionFailureReasons, TranscriptionProviders, Utterance, WebhookTriggerTypes
-from bots.transcription_utils import get_openai_base_url, get_transcription_via_assemblyai_from_mp3, get_transcription_via_deepgram_from_audio_data, get_transcription_via_elevenlabs_from_mp3, is_retryable_failure, openai_base_url_validation_error
+from bots.transcription_utils import get_openai_base_url, get_transcription_via_assemblyai_from_mp3, get_transcription_via_deepgram_from_audio_data, get_transcription_via_elevenlabs_from_mp3, is_retryable_failure
 from bots.utils import pcm_to_mp3
 from bots.webhook_payloads import utterance_webhook_payload
 from bots.webhook_utils import trigger_webhook
@@ -275,14 +275,10 @@ def get_transcription_via_openai(utterance):
     if not openai_credentials:
         return None, {"reason": TranscriptionFailureReasons.CREDENTIALS_NOT_FOUND}
 
-    # A project-level base URL points at an OpenAI-compatible server. Re-check it on every call so
-    # that tightening OPENAI_BASE_URL_PREFIX_ALLOWLIST also covers URLs saved before the change.
-    project_base_url = openai_credentials.get("base_url")
-    if project_base_url:
-        base_url_error = openai_base_url_validation_error(project_base_url)
-        if base_url_error:
-            logger.warning(f"OpenAI transcription skipped for utterance {utterance.id}: {base_url_error}")
-            return None, {"reason": TranscriptionFailureReasons.CREDENTIALS_INVALID, "error": base_url_error}
+    base_url, base_url_error = get_openai_base_url(openai_credentials)
+    if base_url_error:
+        logger.warning(f"OpenAI transcription skipped for utterance {utterance.id}: {base_url_error}")
+        return None, {"reason": TranscriptionFailureReasons.CREDENTIALS_INVALID, "error": base_url_error}
 
     # If the audio blob is less than 80ms in duration, just return an empty transcription
     # Audio clips this short are almost never generated, it almost certainly didn't have any speech
@@ -295,7 +291,7 @@ def get_transcription_via_openai(utterance):
     payload_mp3 = pcm_to_mp3(utterance.get_audio_blob().tobytes(), sample_rate=utterance.get_sample_rate())
 
     # Prepare the request for OpenAI's transcription API
-    url = f"{get_openai_base_url(openai_credentials)}/audio/transcriptions"
+    url = f"{base_url}/audio/transcriptions"
     headers = {
         "Authorization": f"Bearer {openai_credentials['api_key']}",
     }

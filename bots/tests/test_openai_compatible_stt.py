@@ -49,10 +49,16 @@ class OpenAIBaseUrlValidationTest(SimpleTestCase):
 
     def test_resolution_order(self):
         with mock.patch.dict("os.environ", {}, clear=True):
-            self.assertEqual(get_openai_base_url({"api_key": "k"}), "https://api.openai.com/v1")
+            self.assertEqual(get_openai_base_url({"api_key": "k"}), ("https://api.openai.com/v1", None))
         with mock.patch.dict("os.environ", {"OPENAI_BASE_URL": "https://proxy.example/v1/"}):
-            self.assertEqual(get_openai_base_url({"api_key": "k"}), "https://proxy.example/v1")
-            self.assertEqual(get_openai_base_url({"api_key": "k", "base_url": "https://stt.example/v1/"}), "https://stt.example/v1")
+            self.assertEqual(get_openai_base_url({"api_key": "k"}), ("https://proxy.example/v1", None))
+            self.assertEqual(get_openai_base_url({"api_key": "k", "base_url": "https://stt.example/v1/"}), ("https://stt.example/v1", None))
+
+    def test_disallowed_project_base_url_returns_error(self):
+        with mock.patch.dict("os.environ", {"OPENAI_BASE_URL_PREFIX_ALLOWLIST": "https://api.groq.com/"}):
+            base_url, error = get_openai_base_url({"api_key": "k", "base_url": "http://10.0.0.5/v1"})
+        self.assertIsNone(base_url)
+        self.assertIsNotNone(error)
 
 
 class OpenAICompatibleTranscriptionTest(TransactionTestCase):

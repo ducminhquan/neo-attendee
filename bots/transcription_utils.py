@@ -32,9 +32,18 @@ def openai_base_url_validation_error(base_url):
 
 
 def get_openai_base_url(openai_credentials):
-    """Project base URL if set, else the OPENAI_BASE_URL env var, else OpenAI's API."""
-    base_url = openai_credentials.get("base_url") or os.getenv("OPENAI_BASE_URL", OPENAI_DEFAULT_BASE_URL)
-    return base_url.rstrip("/")
+    """Return (base_url, error). Uses the project base URL if set, else the OPENAI_BASE_URL env var, else OpenAI's API.
+
+    The project base URL is re-validated on every call so that tightening OPENAI_BASE_URL_PREFIX_ALLOWLIST
+    also covers URLs saved before the change.
+    """
+    project_base_url = openai_credentials.get("base_url")
+    if project_base_url:
+        error = openai_base_url_validation_error(project_base_url)
+        if error:
+            return None, error
+        return project_base_url.rstrip("/"), None
+    return os.getenv("OPENAI_BASE_URL", OPENAI_DEFAULT_BASE_URL).rstrip("/"), None
 
 
 def is_retryable_failure(failure_data):
