@@ -64,7 +64,7 @@ def url_is_allowed_for_voice_agent(url):
 
 
 def get_openai_model_enum():
-    """Get allowed OpenAI models including custom env var if set"""
+    """Known OpenAI transcription models (plus OPENAI_MODEL_NAME if set), listed as examples in the API schema"""
     default_models = ["gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe-diarize", "gpt-transcribe"]
     custom_model = os.getenv("OPENAI_MODEL_NAME")
     if custom_model and custom_model not in default_models:
@@ -371,8 +371,9 @@ TRANSCRIPTION_SETTINGS_SCHEMA = {
             "properties": {
                 "model": {
                     "type": "string",
-                    "enum": get_openai_model_enum(),
-                    "description": "The OpenAI model to use for transcription",
+                    "minLength": 1,
+                    "examples": get_openai_model_enum(),
+                    "description": "The model to use for transcription. With OpenAI, one of the listed models. With an OpenAI-compatible server (set a base URL in the project's OpenAI credentials), any model name that server serves, for example whisper-large-v3.",
                 },
                 "prompt": {
                     "type": "string",

@@ -67,6 +67,7 @@ from .models import (
 )
 from .stripe_utils import credit_amount_for_purchase_amount_dollars, process_checkout_session_completed
 from .tasks.deliver_webhook_task import deliver_webhook
+from .transcription_utils import openai_base_url_validation_error
 from .usage_utils import get_usage_data
 from .utils import (
     generate_recordings_json_for_bot_detail_view,
@@ -488,6 +489,14 @@ class CreateCredentialsView(LoginRequiredMixin, ProjectUrlContextMixin, View):
 
                 if not all(credentials_data.values()):
                     return HttpResponse("Missing required credentials data", status=400)
+
+                # Optional base URL of an OpenAI-compatible server (vLLM, Speaches, LocalAI, Groq...)
+                base_url = (request.POST.get("base_url") or "").strip().rstrip("/")
+                if base_url:
+                    base_url_error = openai_base_url_validation_error(base_url)
+                    if base_url_error:
+                        return HttpResponse(base_url_error, status=400)
+                    credentials_data["base_url"] = base_url
             elif credential_type == Credentials.CredentialTypes.ASSEMBLY_AI:
                 credentials_data = {"api_key": request.POST.get("api_key")}
 
