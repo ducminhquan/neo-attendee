@@ -42,7 +42,24 @@ We use Ruff for both linting and formatting. The configuration can be found in `
 2. The pre-commit hooks will automatically:
    - Run the Ruff linter with auto-fixing enabled
    - Run the Ruff formatter
-   - Check for common issues
+   - Reject commit messages that are not [Conventional Commits](https://www.conventionalcommits.org/)
+
+### Commit messages
+
+Commits follow Conventional Commits, checked by [commitizen](https://commitizen-tools.github.io/commitizen/).
+Write them by hand (`feat(zoom): add waiting room timeout`) or run `cz commit` (`pip install commitizen`)
+to be prompted for each part.
+
+### Spec-driven development
+
+New features go through [Spec Kit](https://github.com/github/spec-kit). In Claude Code, run
+`/speckit-specify`, `/speckit-plan`, `/speckit-tasks` and `/speckit-implement` in order. The project
+principles are in `.specify/memory/constitution.md`; specs are committed under `specs/`.
+
+### Code review
+
+The [ponytail](https://github.com/DietrichGebert/ponytail) Claude Code plugin is enabled for this
+repository in `.claude/settings.json`. Run `/ponytail-review` on your change before opening a PR.
 
 
 ### Documentation
