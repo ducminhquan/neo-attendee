@@ -1,0 +1,75 @@
+# Self-hosted deploy on one machine: layer this file on top of dev.docker-compose.yaml.
+#
+#   docker compose -f dev.docker-compose.yaml -f deploy.docker-compose.yaml up -d
+#
+# It adds what a machine shared with other people needs and dev mode leaves out:
+# - published ports listen on BIND_ADDRESS only (default 127.0.0.1, this machine);
+# - recordings go to a bundled S3-compatible store (SeaweedFS) instead of AWS;
+# - PUBLIC_HOST, the name other devices use to reach this machine, is accepted by Django
+#   and used in recording download links.
+# Settings come from .env; see docs/self-hosting-compose.md.
+
+x-public-host: &public-host
+  ALLOWED_HOSTS: localhost,${PUBLIC_HOST:-localhost}
+  AWS_ENDPOINT_URL: http://${PUBLIC_HOST:-s3.localhost}:${S3_PORT:-9000}
+
+services:
+  attendee-app-local:
+    ports: !override
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}:8000"
+    environment: *public-host
+    depends_on:
+      s3-init:
+        condition: service_completed_successfully
+
+  attendee-worker-local:
+    environment: *public-host
+    depends_on:
+      s3-init:
+        condition: service_completed_successfully
+
+  attendee-scheduler-local:
+    environment: *public-host
+
+  attendee-webpage-streamer-local:
+    ports: !override
+      - "${BIND_ADDRESS:-127.0.0.1}:8001:8000"
+
+  # S3-compatible store for recordings, audio chunks and debug screenshots.
+  # Download links use http://PUBLIC_HOST:S3_PORT. PUBLIC_HOST is also the store's name inside
+  # the Docker network, so the bots upload with the same URL that browsers download from.
+  # Without PUBLIC_HOST the name is s3.localhost, which browsers on this machine resolve to
+  # 127.0.0.1.
+  s3:
+    image: chrislusf/seaweedfs:4.58@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
+    command: server -dir=/data -ip=s3 -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0 -s3 -s3.port=${S3_PORT:-9000} -s3.port.iceberg=0
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in .env}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${S3_PORT:-9000}:${S3_PORT:-9000}"
+    volumes:
+      - s3:/data
+    networks:
+      attendee_network:
+        aliases: [s3.localhost, "${PUBLIC_HOST:-s3.localhost}"]
+    restart: unless-stopped
+
+  # Creates the recording bucket once the store is up, then exits.
+  s3-init:
+    image: chrislusf/seaweedfs:4.58@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until echo "s3.bucket.list" | weed shell -master=s3:9333 >/dev/null 2>&1; do sleep 1; done
+        echo "s3.bucket.list" | weed shell -master=s3:9333 | awk '{print $$1}' | grep -qxF "$$BUCKET" ||
+          echo "s3.bucket.create -name $$BUCKET" | weed shell -master=s3:9333
+    environment:
+      BUCKET: ${AWS_RECORDING_STORAGE_BUCKET_NAME:?set AWS_RECORDING_STORAGE_BUCKET_NAME in .env}
+    networks:
+      - attendee_network
+    depends_on: [s3]
+    restart: "no"
+
+volumes:
+  s3:
