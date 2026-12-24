@@ -110,6 +110,11 @@ This document lists all supported environment variables for the Attendee applica
 |----------|------|---------|-------------|
 | `DISABLE_SIGNUP` | Boolean | `false` | Disable new user sign-ups. When `true`, only existing users can log in. |
 | `DJANGO_SSL_REQUIRE` | Boolean | `true` | Require HTTPS connections in production. Set to `false` for local development. |
+| `KEYCLOAK_ISSUER` | String | (None) | Realm address (`https://<host>/realms/<realm>`). Turns on sign-in with Keycloak. See [Sign in with Keycloak](keycloak.md). |
+| `KEYCLOAK_CLIENT_ID` | String | `neo-attendee` | Client ID in that realm. |
+| `KEYCLOAK_CLIENT_SECRET` | String | (None) | Client secret. Required when `KEYCLOAK_ISSUER` is set. |
+| `KEYCLOAK_INTERNAL_URL` | String | (Uses `KEYCLOAK_ISSUER`) | Realm address for requests from the server to Keycloak, when it differs from the public one. |
+| `TRUST_X_FORWARDED_PROTO` | Boolean | `false` | Development settings only: trust the `X-Forwarded-Proto` header. Set to `true` when an HTTPS proxy is the only way to reach the app. Production settings do this when `DJANGO_SSL_REQUIRE` is `true`. |
 | `ENABLE_GRANULAR_PERMISSIONS` | Boolean | `false` | Expose granular per-project permissions (viewing recording content, managing API keys) in the team management UI. When `false`, non-admin users are granted both permissions for every project they can access. |
 | `ENABLE_VIEWING_RECORDING_CONTENT` | Boolean | `true` | Allow viewing recording content (recordings, transcripts, chat messages) in the dashboard. When `false`, no user can view recording content, including admins. |
 

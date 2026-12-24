@@ -6,6 +6,10 @@ DEBUG = True
 SITE_DOMAIN = "localhost:8000"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost").split(",")
 
+# Set when an HTTPS proxy such as `tailscale serve` is the only way in, so sign-in callbacks and CSRF checks use https.
+if os.getenv("TRUST_X_FORWARDED_PROTO", "false") == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",

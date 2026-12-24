@@ -3,6 +3,7 @@
 {% block title %}Create account · Neo Attendee{% endblock %}
 {% block card_title %}Create account{% endblock %}
 {% block card %}
+{% include "account/partials/_keycloak_signin_button.html" %}
 {% include "account/partials/_google_signin_button.html" with label="Sign up with Google" %}
 
 <form method="post" id="signupForm" action="{% url 'account_signup' %}">

@@ -1,0 +1,11 @@
+{% load socialaccount %}
+{% get_providers as socialaccount_providers %}
+{% for provider in socialaccount_providers %}
+{% if provider.app.provider_id == 'keycloak' %}
+<form method="post" action="{% provider_login_url provider %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary w-100">Sign in with {{ provider.name }}</button>
+</form>
+<div class="or">or</div>
+{% endif %}
+{% endfor %}
