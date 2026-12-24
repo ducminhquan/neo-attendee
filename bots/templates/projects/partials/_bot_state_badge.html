@@ -1,0 +1,1 @@
+<span class="badge {% if bot.state == BotStates.READY %}bg-warning{% elif bot.state == BotStates.FATAL_ERROR %}bg-danger{% elif bot.state == BotStates.ENDED %}bg-secondary{% else %}bg-success{% endif %}">{{ bot.get_state_display }}{% if bot.sub_state %} - {{ bot.get_sub_state_display }}{% endif %}</span>

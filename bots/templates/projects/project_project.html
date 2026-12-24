@@ -1,9 +1,10 @@
-{% extends 'projects/sidebar.html' %} {% load bot_filters %} {% block content %}
+{% extends 'projects/sidebar.html' %} {% load bot_filters %} {% block title %}Project · Neo Attendee{% endblock %}
+{% block content %}
 
-<div class="container mt-4">
-  <h2>Project</h2>
-  
-  <div class="mt-4 card-body">
+<div class="page">
+  <div class="page-head"><h1>Project</h1></div>
+
+  <div class="card"><div class="card-body">
     <form id="edit-project-form" 
           hx-put="{% url 'projects:project-edit' project.object_id %}"
           hx-trigger="submit"
@@ -29,7 +30,7 @@
         Save
       </button>
     </form>
-  </div>
+  </div></div>
 
   {% if project.concurrent_bots_limit_override is not None %}
   <p class="mt-4">Concurrent bots limit: {{ project.concurrent_bots_limit_override }}</p>
@@ -38,7 +39,7 @@
   <!-- Users with access section -->
   <div class="card mt-4">
     <div class="card-header">
-      <h5 class="card-title mb-0">Team members with access</h5>
+      <h2 class="h6 mb-0">Team members with access</h2>
     </div>
     <div class="card-body">
       {% if users_with_access %}
@@ -87,20 +88,14 @@
         </div>
       {% else %}
         <div class="text-center py-4">
-          <i class="fas fa-users fa-3x text-muted mb-3"></i>
+          <i class="bi bi-people fs-2 text-muted"></i>
           <p class="text-muted">No team members have access to this project.</p>
         </div>
       {% endif %}
     </div>
   </div>
 
-  <!-- New info panel for team members -->
-  <div class="card mt-4 bg-info-subtle text-dark">
-    <div class="card-body">
-      <h5 class="card-title">Need to add or remove team members? 👥</h5>
-      <p class="card-text">Go to the <a href="{% url 'projects:project-team' project.object_id %}">Team</a> page.</p>
-    </div>
-  </div>
+  <p class="mt-3 text-muted small">Need to add or remove team members? Go to the <a href="{% url 'projects:project-team' project.object_id %}">Team</a> page.</p>
 </div>
 
 {% endblock %}

@@ -1,79 +1,29 @@
-<style>
-    /* Metadata chip + popover styles */
-    .metadata-chip {
-        display: inline-flex;
-        align-items: center;
-        background-color: #e9ecef;
-        border: 1px solid #ced4da;
-        border-radius: 12px;
-        padding: 1px 4px 1px 10px;
-        font-size: 0.8rem;
-        line-height: 1.5;
-    }
-    .metadata-chip-text {
-        cursor: pointer;
-        white-space: nowrap;
-        max-width: 240px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .metadata-chip-remove {
-        border: none;
-        background: transparent;
-        color: #6c757d;
-        font-size: 1.1rem;
-        line-height: 1;
-        padding: 0 2px 0 6px;
-        cursor: pointer;
-    }
-    .metadata-chip-remove:hover {
-        color: #dc3545;
-    }
-    .metadata-popover {
-        position: absolute;
-        z-index: 1050;
-        top: 100%;
-        left: 0;
-        margin-top: 6px;
-        width: 260px;
-        background-color: #fff;
-        border: 1px solid #ced4da;
-        border-radius: 6px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        padding: 12px;
-    }
-</style>
-
-<div style="display: flex; align-items: flex-start; flex-grow: 1;">
-    <label class="form-label me-2 mb-0" style="flex-shrink: 0; padding-top: 5px;">Metadata</label>
-    <div style="flex-grow: 1; position: relative;">
-        <div id="metadataChips" class="d-flex flex-wrap align-items-center" style="gap: 6px; min-height: 31px;">
-            {% for pair in filter_params.metadata_pairs %}
-            <span class="metadata-chip" data-key="{{ pair.key }}" data-value="{{ pair.value }}">
-                <span class="metadata-chip-text" title="{{ pair.key }} = {{ pair.value }}">{{ pair.key }} = {{ pair.value }}</span>
-                <button type="button" class="metadata-chip-remove" title="Remove">&times;</button>
-                <input type="hidden" name="metadata_key" value="{{ pair.key }}">
-                <input type="hidden" name="metadata_value" value="{{ pair.value }}">
-            </span>
-            {% endfor %}
-            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-0" id="addMetadataBtn" title="Add metadata filter" style="width: 24px; height: 24px; line-height: 1;">
-                <i class="bi bi-plus" style="font-size: 1rem;"></i>
-            </button>
+<div class="metadata-filter">
+    <span class="form-label d-block">Metadata</span>
+    <div id="metadataChips" class="options align-items-center">
+        {% for pair in filter_params.metadata_pairs %}
+        <span class="metadata-chip" data-key="{{ pair.key }}" data-value="{{ pair.value }}">
+            <span class="metadata-chip-text" title="{{ pair.key }} = {{ pair.value }}">{{ pair.key }} = {{ pair.value }}</span>
+            <button type="button" class="metadata-chip-remove" title="Remove">&times;</button>
+            <input type="hidden" name="metadata_key" value="{{ pair.key }}">
+            <input type="hidden" name="metadata_value" value="{{ pair.value }}">
+        </span>
+        {% endfor %}
+        <button type="button" class="btn btn-sm btn-secondary" id="addMetadataBtn" title="Add metadata filter"><i class="bi bi-plus"></i> Add</button>
+    </div>
+    <!-- Add/edit metadata popover -->
+    <div id="metadataPopover" class="metadata-popover" style="display: none;">
+        <div class="mb-2">
+            <label for="metadataPopoverKey" class="form-label">Key</label>
+            <input type="text" class="form-control form-control-sm" id="metadataPopoverKey" autocomplete="off">
         </div>
-        <!-- Add/edit metadata popover -->
-        <div id="metadataPopover" class="metadata-popover" style="display: none;">
-            <div class="mb-2">
-                <label for="metadataPopoverKey" class="form-label mb-1" style="font-size: 0.8rem;">Key</label>
-                <input type="text" class="form-control form-control-sm" id="metadataPopoverKey" placeholder="Key" autocomplete="off">
-            </div>
-            <div class="mb-2">
-                <label for="metadataPopoverValue" class="form-label mb-1" style="font-size: 0.8rem;">Value</label>
-                <input type="text" class="form-control form-control-sm" id="metadataPopoverValue" placeholder="Value" autocomplete="off">
-            </div>
-            <div class="d-flex justify-content-end" style="gap: 6px;">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="metadataPopoverCancel">Cancel</button>
-                <button type="button" class="btn btn-sm btn-primary" id="metadataPopoverSave">Add</button>
-            </div>
+        <div class="mb-3">
+            <label for="metadataPopoverValue" class="form-label">Value</label>
+            <input type="text" class="form-control form-control-sm" id="metadataPopoverValue" autocomplete="off">
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-sm btn-secondary" id="metadataPopoverCancel">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" id="metadataPopoverSave">Add</button>
         </div>
     </div>
 </div>

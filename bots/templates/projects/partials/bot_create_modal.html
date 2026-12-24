@@ -28,15 +28,12 @@
                 <div class="card mt-4">
                     <div class="card-header">
                         <h6 class="mb-0">cURL Example</h6>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="copyToClipboard()">
+                            <i class="bi bi-clipboard"></i> Copy
+                        </button>
                     </div>
                     <div class="card-body">
-                        <div class="bg-light p-2 mt-1 rounded position-relative">
-                            <button type="button" class="btn btn-sm btn-outline-secondary position-absolute" 
-                                    style="top: 5px; right: 5px;" 
-                                    onclick="copyToClipboard()">
-                                <i class="bi bi-clipboard"></i> Copy
-                            </button>
-                            <pre class="mb-0 small" style="padding-right: 70px;"><code id="apiCodeExample">curl {{ request.scheme }}://{{ request.get_host }}/api/v1/bots \
+                        <pre class="code-block mb-0"><code id="apiCodeExample">curl {{ request.scheme }}://{{ request.get_host }}/api/v1/bots \
   --request POST \
   --header 'Authorization: Token YOUR_API_KEY_HERE' \
   --header 'Content-Type: application/json' \
@@ -44,7 +41,6 @@
     "meeting_url": "https://zoom.us/j/123?pwd=456",
     "bot_name": "My Bot"
   }'</code></pre>
-                        </div>
                     </div>
                 </div>
             </div>

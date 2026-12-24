@@ -1,7 +1,7 @@
 <div id="zoom-oauth-app-partial">
     <div class="card mt-4" id="zoom-oauth-app-container">
         <div class="card-header">
-            <h5 class="mb-0">Zoom OAuth App Credentials</h5>
+            <h2 class="h6 mb-0">Zoom OAuth App Credentials</h2>
             <!-- Simplify UI for now, no need to show the object id since we are assuming one zoom oauth app per project -->
             {% comment %}
                 {% if zoom_oauth_app %}
@@ -61,7 +61,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">{% if zoom_oauth_app %}Edit{% else %}Add{% endif %} Zoom OAuth App</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div id="zoom-oauth-error" class="alert alert-danger d-none" role="alert"></div>
@@ -84,10 +84,10 @@
                         {% csrf_token %}
                         
                         <div class="mb-3">
-                            <label for="client_id" class="form-label">Client ID</label>
+                            <label for="zoom_oauth_app_client_id" class="form-label">Client ID</label>
                             <input type="text"
                                 class="form-control" 
-                                id="client_id" 
+                                id="zoom_oauth_app_client_id" 
                                 name="client_id" 
                                 required
                                 {% if zoom_oauth_app %}disabled{% endif %}
@@ -96,10 +96,10 @@
                         </div>
                         
                         <div class="mb-3">
-                            <label for="client_secret" class="form-label">Client Secret</label>
+                            <label for="zoom_oauth_app_client_secret" class="form-label">Client Secret</label>
                             <input type="text"
                                 class="form-control" 
-                                id="client_secret" 
+                                id="zoom_oauth_app_client_secret" 
                                 name="client_secret" 
                                 {% if not zoom_oauth_app %}required{% endif %}
                                 style="-webkit-text-security: disc; text-security: disc;"
