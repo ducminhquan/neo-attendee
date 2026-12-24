@@ -759,6 +759,14 @@ class TranscriptionSettings:
             return self._settings.get("openai", {}).get("chunking_strategy", "auto")
         return None
 
+    def openai_silence_duration_seconds(self):
+        # How long a speaker must be silent before their utterance is sent for transcription.
+        return self._settings.get("openai", {}).get("silence_duration_seconds", None)
+
+    def openai_max_utterance_seconds(self):
+        # Longest utterance sent in one request; continuous speech is cut at this length.
+        return self._settings.get("openai", {}).get("max_utterance_seconds", None)
+
     def gladia_code_switching_languages(self):
         return self._settings.get("gladia", {}).get("code_switching_languages", None)
 
