@@ -405,6 +405,18 @@ TRANSCRIPTION_SETTINGS_SCHEMA = {
                     ],
                     "description": "The chunking strategy for transcription. Only applicable for gpt-4o-transcribe-diarize model. Defaults to auto. Can be 'auto' or a server_vad object with optional prefix_padding_ms, silence_duration_ms, and threshold parameters.",
                 },
+                "silence_duration_seconds": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 10,
+                    "description": "Seconds of silence after which a speaker's utterance is sent for transcription. Lower values make the transcript appear sooner (useful for live use). Defaults to 3.",
+                },
+                "max_utterance_seconds": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 300,
+                    "description": "Longest stretch of continuous speech sent in one transcription request; longer speech is split. Lower values make the transcript of long turns appear sooner. Defaults to the 19.2 MB buffer limit (100 to 300 seconds depending on the platform).",
+                },
             },
             "required": ["model"],
             "additionalProperties": False,
