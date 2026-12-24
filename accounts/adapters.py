@@ -1,15 +1,20 @@
 import logging
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 import requests
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.models import EmailAddress
 from allauth.core import context
+from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.contrib.auth import login
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 logger = logging.getLogger(__name__)
+
+KEYCLOAK_PROVIDER_ID = "keycloak"
+KEYCLOAK_SESSION_KEY = "signed_in_with_keycloak"
 
 
 def get_request_ip(request=None) -> str:
@@ -148,7 +153,57 @@ def validate_email_with_usercheck(email: str) -> None:
         raise ValidationError("This email address does not appear to be valid.")
 
 
+def get_keycloak_login(signal_kwargs):
+    """The SocialLogin when this sign-in came from Keycloak, otherwise None."""
+    sociallogin = (signal_kwargs or {}).get("sociallogin")
+    if sociallogin and sociallogin.account.provider == KEYCLOAK_PROVIDER_ID:
+        return sociallogin
+    return None
+
+
 class StandardAccountAdapter(DefaultAccountAdapter):
+    def pre_login(self, request, user, *, signal_kwargs, **kwargs):
+        response = super().pre_login(request, user, signal_kwargs=signal_kwargs, **kwargs)
+        if response:
+            return response
+
+        sociallogin = get_keycloak_login(signal_kwargs)
+        if not sociallogin:
+            return None
+
+        # An email that Keycloak verified needs no confirmation mail from us.
+        email_is_verified = any(address.verified and address.email.lower() == user.email.lower() for address in sociallogin.email_addresses)
+        owned_email = EmailAddress.objects.filter(user=user, email__iexact=user.email)
+
+        if not sociallogin.account.pk:
+            # First Keycloak sign-in of an existing user, matched by verified email. If nobody had confirmed that email,
+            # whoever registered it may not own it: allauth has just removed their password, remove their links too.
+            if not owned_email.filter(verified=True).exists():
+                SocialAccount.objects.filter(user=user).delete()
+            # Store the link, so later sign-ins match on the Keycloak user id and survive an email change.
+            sociallogin.connect(request, user)
+
+        if email_is_verified and not owned_email.update(verified=True):
+            EmailAddress.objects.create(user=user, email=user.email, verified=True)
+
+    def post_login(self, request, user, *, signal_kwargs, **kwargs):
+        if get_keycloak_login(signal_kwargs):
+            request.session[KEYCLOAK_SESSION_KEY] = True
+            # Someone disabled in Keycloak loses access here when the session expires.
+            request.session.set_expiry(settings.KEYCLOAK_SESSION_SECONDS)
+        return super().post_login(request, user, signal_kwargs=signal_kwargs, **kwargs)
+
+    def get_logout_redirect_url(self, request):
+        """allauth calls this before it ends the session."""
+        if not settings.KEYCLOAK_ISSUER or not request.session.get(KEYCLOAK_SESSION_KEY):
+            return super().get_logout_redirect_url(request)
+
+        params = {
+            "client_id": settings.KEYCLOAK_CLIENT_ID,
+            "post_logout_redirect_uri": request.build_absolute_uri(reverse("account_login")),
+        }
+        return f"{settings.KEYCLOAK_ISSUER}/protocol/openid-connect/logout?{urlencode(params)}"
+
     def clean_email(self, email: str) -> str:
         email = super().clean_email(email)
 
