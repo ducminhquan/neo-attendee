@@ -1,127 +1,111 @@
-{% extends 'projects/sidebar.html' %} {% load bot_filters %} {% block content %}
+{% extends 'projects/sidebar.html' %} {% load bot_filters %} {% block title %}Team · Neo Attendee{% endblock %}
+{% block content %}
 
-<style>
-  .recording-content-checkbox,
-  .api-key-checkbox,
-  .edit-recording-content-checkbox,
-  .edit-api-key-checkbox {
-    width: 0.85em;
-    height: 0.85em;
-    margin-top: 0.3em;
-  }
-</style>
 
-<div class="container mt-4">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Team</h2>
+<div class="page">
+  <div class="page-head">
+    <h1>Team</h1>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#inviteUserModal">
-      <i class="fas fa-plus me-2"></i>Invite User
+      <i class="bi bi-plus-lg"></i> Invite User
     </button>
   </div>
 
   <!-- Success Alert -->
   <div id="successAlert" class="alert alert-success alert-dismissible fade show d-none" role="alert">
-    <i class="fas fa-check-circle me-2"></i>
+    <i class="bi bi-check-circle me-2"></i>
     <span id="successMessage"></span>
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
   </div>
 
   <!-- Error Alert -->
   <div id="errorAlert" class="alert alert-danger alert-dismissible fade show d-none" role="alert">
-    <i class="fas fa-exclamation-circle me-2"></i>
+    <i class="bi bi-exclamation-circle me-2"></i>
     <span id="errorMessage"></span>
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
   </div>
 
-  <div class="card">
-    <div class="card-header">
-      <h5 class="card-title mb-0">Members</h5>
+  {% if users %}
+    <div class="table-responsive">
+      <table class="table table-stack">
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Project Access</th>
+            <th>Date Joined</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td class="title-cell fw-semibold">{{ user.email }}</td>
+              <td data-label="Role">
+                {% if user.role == 'admin' %}
+                  <span class="badge bg-primary">Administrator</span>
+                {% else %}
+                  <span class="badge bg-secondary">Regular User</span>
+                {% endif %}
+              </td>
+              <td data-label="Project access">
+                {% if not user.is_active %}
+                  <span>-</span>
+                {% elif user.role == 'admin' %}
+                  <span>-</span>
+                {% else %}
+                  {% for access in user.project_accesses.all %}
+                    <span class="badge bg-light text-dark">
+                      {{ access.project.name }}
+                      {% if enable_granular_permissions %}
+                        {% if access.can_view_recording_content %}
+                          <i class="bi bi-eye text-success ms-1" title="Can view recording content"></i>
+                        {% endif %}
+                        {% if access.can_manage_api_keys %}
+                          <i class="bi bi-key text-success ms-1" title="Can manage API keys"></i>
+                        {% endif %}
+                      {% endif %}
+                    </span>
+                  {% endfor %}
+                {% endif %}
+              </td>
+              <td data-label="Joined" class="text-nowrap">{{ user.date_joined|date:"M d, Y" }}</td>
+              <td data-label="Status">
+                {% if not user.is_active %}
+                  <span class="badge bg-danger">Disabled</span>
+                {% elif user.last_login %}
+                  <span class="badge bg-success">Active</span>
+                {% else %}
+                  <span class="badge bg-warning">Pending</span>
+                {% endif %}
+              </td>
+              <td data-label="Actions">
+                {% if user.id != request.user.id %}
+                  <button type="button" class="btn btn-sm btn-secondary edit-user-btn" 
+                          data-user-object-id="{{ user.object_id }}"
+                          data-user-email="{{ user.email }}"
+                          data-user-role="{{ user.role }}"
+                          data-user-active="{{ user.is_active|yesno:'true,false' }}"
+                          {% if user.role != 'admin' %}data-user-project-access="{% for access in user.project_accesses.all %}{{ access.project.object_id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                          data-user-recording-access="{% for access in user.project_accesses.all %}{% if access.can_view_recording_content %}{{ access.project.object_id }},{% endif %}{% endfor %}"
+                          data-user-apikey-access="{% for access in user.project_accesses.all %}{% if access.can_manage_api_keys %}{{ access.project.object_id }},{% endif %}{% endfor %}"{% endif %}
+                          data-bs-toggle="modal" 
+                          data-bs-target="#editUserModal">
+                    <i class="bi bi-pencil"></i> Edit
+                  </button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    <div class="card-body">
-      {% if users %}
-        <div class="table-responsive">
-          <table class="table table-hover">
-            <thead>
-              <tr>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Project Access</th>
-                <th>Date Joined</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for user in users %}
-                <tr>
-                  <td>{{ user.email }}</td>
-                  <td>
-                    {% if user.role == 'admin' %}
-                      <span class="badge bg-primary">Administrator</span>
-                    {% else %}
-                      <span class="badge bg-secondary">Regular User</span>
-                    {% endif %}
-                  </td>
-                  <td>
-                    {% if not user.is_active %}
-                      <span>-</span>
-                    {% elif user.role == 'admin' %}
-                      <span>-</span>
-                    {% else %}
-                      {% for access in user.project_accesses.all %}
-                        <span class="badge bg-light text-dark">
-                          {{ access.project.name }}
-                          {% if enable_granular_permissions %}
-                            {% if access.can_view_recording_content %}
-                              <i class="fas fa-eye text-success ms-1" title="Can view recording content"></i>
-                            {% endif %}
-                            {% if access.can_manage_api_keys %}
-                              <i class="fas fa-key text-success ms-1" title="Can manage API keys"></i>
-                            {% endif %}
-                          {% endif %}
-                        </span>
-                      {% endfor %}
-                    {% endif %}
-                  </td>
-                  <td>{{ user.date_joined|date:"M d, Y" }}</td>
-                  <td>
-                    {% if not user.is_active %}
-                      <span class="badge bg-danger">Disabled</span>
-                    {% elif user.last_login %}
-                      <span class="badge bg-success">Active</span>
-                    {% else %}
-                      <span class="badge bg-warning">Pending</span>
-                    {% endif %}
-                  </td>
-                  <td>
-                    {% if user.id != request.user.id %}
-                      <button type="button" class="btn btn-sm btn-outline-primary edit-user-btn" 
-                              data-user-object-id="{{ user.object_id }}"
-                              data-user-email="{{ user.email }}"
-                              data-user-role="{{ user.role }}"
-                              data-user-active="{{ user.is_active|yesno:'true,false' }}"
-                              {% if user.role != 'admin' %}data-user-project-access="{% for access in user.project_accesses.all %}{{ access.project.object_id }}{% if not forloop.last %},{% endif %}{% endfor %}"
-                              data-user-recording-access="{% for access in user.project_accesses.all %}{% if access.can_view_recording_content %}{{ access.project.object_id }},{% endif %}{% endfor %}"
-                              data-user-apikey-access="{% for access in user.project_accesses.all %}{% if access.can_manage_api_keys %}{{ access.project.object_id }},{% endif %}{% endfor %}"{% endif %}
-                              data-bs-toggle="modal" 
-                              data-bs-target="#editUserModal">
-                        <i class="fas fa-edit"></i> Edit
-                      </button>
-                    {% endif %}
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <div class="text-center py-4">
-          <i class="fas fa-users fa-3x text-muted mb-3"></i>
-          <p class="text-muted">No team members found.</p>
-        </div>
-      {% endif %}
-    </div>
+  {% else %}
+  <div class="empty">
+    <i class="bi bi-people"></i>
+    <p>No team members found.</p>
   </div>
+  {% endif %}
 </div>
 
 <!-- Invite User Modal -->
@@ -141,7 +125,7 @@
           </div>
           
           <div class="mb-3">
-            <label class="form-label">User Role</label>
+            <p class="form-label">User Role</p>
             <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="roleToggle" name="is_admin" value="true">
               <label class="form-check-label" for="roleToggle">
@@ -152,7 +136,7 @@
           </div>
 
           <div id="projectAccessSection" class="mb-3">
-            <label class="form-label">Project Access <span class="text-danger">*</span></label>
+            <p class="form-label">Project Access <span class="text-danger">*</span></p>
             <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
               {% for project in projects %}
                 <div class="mb-2">
@@ -213,12 +197,12 @@
         <input type="hidden" id="editUserActiveInput" name="is_active" value="">
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">Email Address</label>
+            <p class="form-label">Email Address</p>
             <div class="form-control bg-light" id="editUserEmail">-</div>
           </div>
           
           <div class="mb-3">
-            <label class="form-label">User Role</label>
+            <p class="form-label">User Role</p>
             <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="editRoleToggle" name="is_admin" value="true">
               <label class="form-check-label" for="editRoleToggle">
@@ -229,7 +213,7 @@
           </div>
 
           <div id="editProjectAccessSection" class="mb-3">
-            <label class="form-label">Project Access <span class="text-danger">*</span></label>
+            <p class="form-label">Project Access <span class="text-danger">*</span></p>
             <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
               {% for project in projects %}
                 <div class="mb-2">

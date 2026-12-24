@@ -7,7 +7,7 @@
     {% csrf_token %}
     <div class="card mb-3">
         <div class="card-body p-0">
-            <table class="table mb-0 align-middle">
+            <table class="table table-stack mb-0 align-middle">
                 <thead>
                     <tr class="text-muted">
                         <th class="ps-3 fw-normal">Alert</th>
@@ -19,22 +19,22 @@
                 <tbody>
                     {% for alert in alert_configs %}
                     <tr>
-                        <td class="ps-3">
+                        <td class="title-cell ps-3">
                             <div class="fw-semibold">{{ alert.label }}</div>
                             <div class="text-muted small">{{ alert.description }}</div>
                         </td>
-                        <td class="text-center">
+                        <td class="text-center" data-label="Enabled">
                             <div class="form-check form-switch d-inline-block">
-                                <input class="form-check-input" type="checkbox" role="switch" name="{{ alert.key }}__enabled" id="{{ alert.key }}__enabled" {% if alert.enabled %}checked{% endif %}>
+                                <input class="form-check-input" type="checkbox" role="switch" name="{{ alert.key }}__enabled" id="{{ alert.key }}__enabled" aria-label="Enable alert: {{ alert.label }}" {% if alert.enabled %}checked{% endif %}>
                             </div>
                         </td>
-                        <td class="pe-3">
+                        <td class="pe-3" data-label="Threshold">
                             <div class="input-group input-group-sm">
-                                <input type="number" class="form-control text-end" name="{{ alert.key }}__threshold" value="{{ alert.threshold }}" step="{{ alert.step }}" min="0">
+                                <input type="number" class="form-control text-end" name="{{ alert.key }}__threshold" aria-label="Threshold: {{ alert.label }}" value="{{ alert.threshold }}" step="{{ alert.step }}" min="0">
                                 <span class="input-group-text">{{ alert.unit_label }}</span>
                             </div>
                         </td>
-                        <td class="text-center">
+                        <td class="text-center" data-label="Status">
                             {% if not alert.enabled %}
                             <span class="badge bg-secondary">Off</span>
                             {% elif alert.active %}
