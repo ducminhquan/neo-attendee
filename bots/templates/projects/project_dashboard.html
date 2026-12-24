@@ -11,10 +11,10 @@
     </div>
     <div class="card">
         <div class="step">
-            <a href="#step1-content" data-bs-toggle="collapse" role="button" aria-controls="step1-content" aria-expanded="{% if quick_start.has_ended_bots %}false{% else %}true{% endif %}">
+            <button type="button" data-bs-toggle="collapse" data-bs-target="#step1-content" aria-controls="step1-content" aria-expanded="{% if quick_start.has_ended_bots %}false{% else %}true{% endif %}">
                 <span>1. Create a bot in the dashboard {% if quick_start.has_ended_bots %}<span class="badge bg-success ms-2">Done</span>{% endif %}</span>
                 <i class="bi bi-chevron-down"></i>
-            </a>
+            </button>
             <div id="step1-content" class="collapse {% if not quick_start.has_ended_bots %}show{% endif %}">
                 <div>
                     <a href="{% url 'projects:project-bots' project.object_id %}?open_create_modal=true" class="btn btn-primary">Create a bot</a>
@@ -22,10 +22,10 @@
             </div>
         </div>
         <div class="step">
-            <a href="#step2-content" data-bs-toggle="collapse" role="button" aria-controls="step2-content" aria-expanded="{% if quick_start.has_api_keys %}false{% else %}true{% endif %}">
+            <button type="button" data-bs-toggle="collapse" data-bs-target="#step2-content" aria-controls="step2-content" aria-expanded="{% if quick_start.has_api_keys %}false{% else %}true{% endif %}">
                 <span>2. Create an API key {% if quick_start.has_api_keys %}<span class="badge bg-success ms-2">Done</span>{% endif %}</span>
                 <i class="bi bi-chevron-down"></i>
-            </a>
+            </button>
             <div id="step2-content" class="collapse {% if not quick_start.has_api_keys %}show{% endif %}">
                 <div>
                     <a href="{% url 'projects:project-api-keys' project.object_id %}" class="btn btn-primary">Go to API Keys</a>
@@ -33,10 +33,10 @@
             </div>
         </div>
         <div class="step">
-            <a href="#step3-content" data-bs-toggle="collapse" role="button" aria-controls="step3-content" aria-expanded="{% if quick_start.has_created_bots_via_api %}false{% else %}true{% endif %}">
+            <button type="button" data-bs-toggle="collapse" data-bs-target="#step3-content" aria-controls="step3-content" aria-expanded="{% if quick_start.has_created_bots_via_api %}false{% else %}true{% endif %}">
                 <span>3. Call the API {% if quick_start.has_created_bots_via_api %}<span class="badge bg-success ms-2">Done</span>{% endif %}</span>
                 <i class="bi bi-chevron-down"></i>
-            </a>
+            </button>
             <div id="step3-content" class="collapse {% if not quick_start.has_created_bots_via_api %}show{% endif %}">
                 <div>
                     <p class="form-label">Create bot</p>
@@ -54,10 +54,10 @@
             </div>
         </div>
         <div class="step">
-            <a href="#step4-content" data-bs-toggle="collapse" role="button" aria-controls="step4-content" aria-expanded="{% if quick_start.has_credentials %}false{% else %}true{% endif %}">
+            <button type="button" data-bs-toggle="collapse" data-bs-target="#step4-content" aria-controls="step4-content" aria-expanded="{% if quick_start.has_credentials %}false{% else %}true{% endif %}">
                 <span>4. Add credentials {% if quick_start.has_credentials %}<span class="badge bg-success ms-2">Done</span>{% endif %}</span>
                 <i class="bi bi-chevron-down"></i>
-            </a>
+            </button>
             <div id="step4-content" class="collapse {% if not quick_start.has_credentials %}show{% endif %}">
                 <div>
                     <a href="{% url 'projects:project-credentials' project.object_id %}" class="btn btn-primary">Go to Credentials</a>

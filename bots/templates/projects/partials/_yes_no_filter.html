@@ -1,6 +1,6 @@
 <fieldset>
     <legend>{{ label }}</legend>
-    <div class="btn-group" role="group">
+    <div class="btn-group">
         <input type="radio" class="btn-check" name="{{ name }}" id="{{ name }}_any" value="" {% if not value %}checked{% endif %}>
         <label class="btn btn-sm btn-outline-secondary" for="{{ name }}_any">Any</label>
         <input type="radio" class="btn-check" name="{{ name }}" id="{{ name }}_yes" value="yes" {% if value == "yes" %}checked{% endif %}>

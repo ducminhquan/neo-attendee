@@ -290,7 +290,7 @@ pre { font-size: var(--text-sm); }
 
 /* ---- Quick start -------------------------------------------------------------------------- */
 .step + .step { border-top: 1px solid var(--color-border); }
-.step > a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); color: var(--color-foreground); font-weight: 600; text-decoration: none; }
+.step > button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); width: 100%; padding: var(--space-md) var(--space-lg); border: 0; background: none; color: var(--color-foreground); font-weight: 600; text-align: left; }
 .step > div > div { padding: 0 var(--space-lg) var(--space-lg); }
 
 /* ---- Account pages -------------------------------------------------------------------------- */

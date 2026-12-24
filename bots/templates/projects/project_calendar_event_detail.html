@@ -25,6 +25,7 @@
             <div class="card mb-4">
                 <div class="card-header"><h2 class="h6 mb-0">Associated Bots ({{ bots_for_event|length }})</h2></div>
                 <table class="table">
+                    <thead><tr><th>Bot</th><th class="text-end">Status</th></tr></thead>
                     <tbody>
                         {% for bot in bots_for_event %}
                         <tr>
