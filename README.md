@@ -119,6 +119,8 @@ For more details, follow [this guide](https://developers.zoom.us/docs/meeting-sd
 - You should now be able to log in, input your credentials and obtain an API key. API calls should be directed to http://localhost:8000 instead of https://app.attendee.dev.
 
 
+To run it on a machine other people use or reach (ports on localhost only, recordings stored locally, access through a private network such as Tailscale), see [Self-hosting on one machine with Docker Compose](docs/self-hosting-compose.md).
+
 ## Running in production
 
 By default, Attendee launches bots as Celery tasks. This mode is convenient for local development and testing, but it is not suitable for production for two reasons:
