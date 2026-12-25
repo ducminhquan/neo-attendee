@@ -338,9 +338,10 @@ class BotController:
         )
 
     def get_webex_bot_adapter(self):
-        from bots.webex_bot_adapter import WebexBotAdapter
+        from bots.webex_bot_adapter import WebexBotAdapter, WebexWebClientBotAdapter
 
-        return WebexBotAdapter(
+        adapter_class = WebexWebClientBotAdapter if self.bot_in_db.use_webex_web_client() else WebexBotAdapter
+        return adapter_class(
             display_name=self.bot_in_db.name,
             bot_media_device_state_changed_by_other_participant_callback=self.on_bot_media_device_state_changed_by_other_participant,
             send_message_callback=self.on_message_from_adapter,

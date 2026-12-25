@@ -45,6 +45,7 @@ from .models import (
     RecordingTranscriptionStates,
     RecordingViews,
     TranscriptionProviders,
+    WebexJoinMethods,
     ZoomOAuthConnection,
     ZoomOAuthConnectionStates,
 )
@@ -906,6 +907,25 @@ TEAMS_SETTINGS_SCHEMA = {
 
 @extend_schema_field(TEAMS_SETTINGS_SCHEMA)
 class TeamsSettingsJSONField(serializers.JSONField):
+    pass
+
+
+WEBEX_SETTINGS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "join_method": {
+            "type": "string",
+            "enum": [method.value for method in WebexJoinMethods],
+            "description": "How the bot joins the meeting. 'sdk' joins with the project's Webex Service App. 'web_client' opens the meeting link in a browser and joins as a guest, which needs no Service App. If not specified, 'sdk' is used when the project has an authorized Service App and 'web_client' when it does not.",
+        },
+    },
+    "required": [],
+    "additionalProperties": False,
+}
+
+
+@extend_schema_field(WEBEX_SETTINGS_SCHEMA)
+class WebexSettingsJSONField(serializers.JSONField):
     pass
 
 
@@ -1943,6 +1963,23 @@ class CreateBotSerializer(BotValidationMixin, serializers.Serializer):
             for key, default_value in defaults.items():
                 if key not in value:
                     value[key] = default_value
+
+        return value
+
+    webex_settings = WebexSettingsJSONField(
+        help_text="The Webex-specific settings for the bot.",
+        required=False,
+        default=dict,
+    )
+
+    def validate_webex_settings(self, value):
+        if value is None:
+            return value
+
+        try:
+            jsonschema.validate(instance=value, schema=WEBEX_SETTINGS_SCHEMA)
+        except jsonschema.exceptions.ValidationError as e:
+            raise serializers.ValidationError(e.message)
 
         return value
 

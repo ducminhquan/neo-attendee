@@ -71,7 +71,7 @@ class WebexServiceAppViewsTest(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertFalse(WebexServiceApp.objects.exists())
-        self.assertContains(response, "Add Service App needed to launch Webex Bots.")
+        self.assertContains(response, "Without a Service App, bots join Webex through the browser as guests.")
 
     def test_authorize_redirects_to_the_webex_sign_in_page(self):
         self.save_service_app()

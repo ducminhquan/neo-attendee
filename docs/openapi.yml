@@ -3319,6 +3319,22 @@ components:
             login_mode: always
             login_group_name: null
           description: The Microsoft Teams-specific settings for the bot.
+        webex_settings:
+          type: object
+          properties:
+            join_method:
+              type: string
+              enum:
+              - sdk
+              - web_client
+              description: How the bot joins the meeting. 'sdk' joins with the project's
+                Webex Service App. 'web_client' opens the meeting link in a browser
+                and joins as a guest, which needs no Service App. If not specified,
+                'sdk' is used when the project has an authorized Service App and 'web_client'
+                when it does not.
+          required: []
+          additionalProperties: false
+          description: The Webex-specific settings for the bot.
         zoom_settings:
           type: object
           properties:
