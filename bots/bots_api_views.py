@@ -17,6 +17,7 @@ from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import voices
 from .authentication import ApiKeyAuthentication
 from .bots_api_utils import BotCreationSource, create_bot, create_bot_chat_message_reaction_request, create_bot_chat_message_request, create_bot_media_request_for_image, delete_bot, patch_bot, patch_bot_transcription_settings, patch_bot_voice_agent_settings, send_sync_command
 from .launch_bot_utils import launch_adhoc_bot_from_view
@@ -816,6 +817,9 @@ class TranscriptView(APIView):
             # Apply ordering
             utterances = utterances_query.order_by("timestamp_ms")
 
+            # Voices are told apart with all that was said so far, not only with what this request returns
+            labelled = voices.label(recording) if utterances and not async_transcription else {}
+
             # Format the response, skipping empty transcriptions
             transcript_data = [
                 {
@@ -826,6 +830,7 @@ class TranscriptView(APIView):
                     "timestamp_ms": utterance.timestamp_ms,
                     "duration_ms": utterance.duration_ms,
                     "transcription": utterance.transcription,
+                    "voices": labelled.get(utterance.id),
                 }
                 for utterance in utterances
                 if utterance.transcription.get("transcript", "")

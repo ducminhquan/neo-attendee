@@ -418,6 +418,10 @@ TRANSCRIPTION_SETTINGS_SCHEMA = {
                     "maximum": 300,
                     "description": "Longest stretch of continuous speech sent in one transcription request; longer speech is split. Lower values make the transcript of long turns appear sooner. Defaults to the 19.2 MB buffer limit (100 to 300 seconds depending on the platform).",
                 },
+                "detect_shared_microphones": {
+                    "type": "boolean",
+                    "description": "Whether to find participants whose microphone is shared by several people, such as a meeting room, and tell their voices apart in the 'voices' field of the transcript. Needs a transcription server that returns speaker embeddings, such as neo-sherpa-openai-stt 0.4 or later; other servers transcribe as usual. Defaults to false.",
+                },
             },
             "required": ["model"],
             "additionalProperties": False,
@@ -2250,6 +2254,13 @@ class BotSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class TranscriptVoiceSerializer(serializers.Serializer):
+    voice = serializers.IntegerField(allow_null=True, help_text="Number of the voice within speaker_name, from 1 in the order they first speak. Null when it could not be told. While the meeting is running, a later request may number the voices differently.")
+    start_ms = serializers.IntegerField(help_text="Relative to the utterance's timestamp_ms.")
+    end_ms = serializers.IntegerField(help_text="Relative to the utterance's timestamp_ms.")
+    text = serializers.CharField()
+
+
 class TranscriptUtteranceSerializer(serializers.Serializer):
     speaker_name = serializers.CharField()
     speaker_uuid = serializers.CharField()
@@ -2258,6 +2269,7 @@ class TranscriptUtteranceSerializer(serializers.Serializer):
     timestamp_ms = serializers.IntegerField()
     duration_ms = serializers.IntegerField()
     transcription = serializers.JSONField()
+    voices = TranscriptVoiceSerializer(many=True, allow_null=True, help_text="Who spoke, when several people share this participant's microphone; null otherwise. Needs transcription_settings.openai.detect_shared_microphones.")
 
 
 @extend_schema_serializer(
