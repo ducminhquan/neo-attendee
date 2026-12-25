@@ -5,6 +5,7 @@
 const WEB_CLIENT_HOST = 'web.webex.com';
 const WEB_CLIENT_POLL_INTERVAL_MS = 500;
 const CHAT_PANEL_TIMEOUT_MS = 10000;
+const COOKIE_BANNER_TIMEOUT_MS = 60000;
 const CHAT_BUTTON = 'in-meeting-chat-toggle-button';
 const MICROPHONE_BUTTON = 'microphone-button';
 const CAMERA_BUTTON = 'camera-button';
@@ -148,6 +149,12 @@ window.sendWebexChatMessage = (text) => {
 
 // ---------- Main ----------
 
+// The cookie banner would stay in the recording. It only appears in some browsers.
+async function rejectCookies() {
+    const button = await waitFor(() => [...document.querySelectorAll('mdc-button')].find((element) => element.textContent.trim() === 'Reject'), 'The cookie banner', COOKIE_BANNER_TIMEOUT_MS);
+    button.click();
+}
+
 function findMeeting() {
     return Object.values(window.webex?.meetings?.getAllMeetings?.() ?? {})[0];
 }
@@ -192,5 +199,6 @@ if (location.host === WEB_CLIENT_HOST) {
         turnOffMic: () => setDevice(MICROPHONE_BUTTON, false),
         callOriginalGetUserMedia: false,
     });
+    rejectCookies().catch((error) => console.log(error.message));
     followWebClient().catch((error) => failJoin(error, 'web_client'));
 }

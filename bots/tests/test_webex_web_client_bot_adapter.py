@@ -2,7 +2,7 @@ import os
 import re
 from unittest.mock import MagicMock, patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from selenium.common.exceptions import NoSuchFrameException
 
 from bots import webex_bot_adapter
@@ -129,6 +129,16 @@ class WebexWebClientChatTest(WebexWebClientTestCase):
         self.adapter.send_chat_message("Xin chào", to_user_uuid="participant")
 
         self.adapter.driver.execute_script.assert_not_called()
+
+
+class WebexWebClientChromePoliciesTest(WebexWebClientTestCase):
+    @override_settings(ENFORCE_DOMAIN_ALLOWLIST_IN_CHROME=False)
+    def test_the_landing_page_cannot_open_the_desktop_app(self):
+        self.assertEqual(self.adapter.subclass_specific_chrome_policies(), {"URLBlocklist": ["webex:*"]})
+
+    @override_settings(ENFORCE_DOMAIN_ALLOWLIST_IN_CHROME=True)
+    def test_the_domain_allowlist_is_kept(self):
+        self.assertEqual(self.adapter.subclass_specific_chrome_policies()["URLBlocklist"], ["*"])
 
 
 class WebexWebClientPayloadTest(WebexWebClientTestCase):
