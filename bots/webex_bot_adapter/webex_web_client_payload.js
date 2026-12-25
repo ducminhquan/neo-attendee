@@ -155,6 +155,14 @@ async function rejectCookies() {
     button.click();
 }
 
+// Webex shows every new chat message in a corner of the meeting for a while, private ones included. They must not end up in
+// the recording. They stay in the page, because Webex only removes them once their animation has ended.
+function hideNotifications() {
+    const styles = new CSSStyleSheet();
+    styles.replaceSync('.md-notification-system-wrapper { opacity: 0 !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
+}
+
 function findMeeting() {
     return Object.values(window.webex?.meetings?.getAllMeetings?.() ?? {})[0];
 }
@@ -199,6 +207,7 @@ if (location.host === WEB_CLIENT_HOST) {
         turnOffMic: () => setDevice(MICROPHONE_BUTTON, false),
         callOriginalGetUserMedia: false,
     });
+    hideNotifications();
     rejectCookies().catch((error) => console.log(error.message));
     followWebClient().catch((error) => failJoin(error, 'web_client'));
 }

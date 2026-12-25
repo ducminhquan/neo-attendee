@@ -2,7 +2,7 @@
 
 **Feature Branch**: `005-webex-web-client`
 **Created**: 2026-12-25
-**Status**: Draft
+**Status**: Implemented
 **Input**: Quân (2026-12-25): "Đánh giá xem có thể hỗ trợ thêm 1 option là Webex qua headless browser không?", then
 "Chắc ok, bắt tay làm webex đi."
 

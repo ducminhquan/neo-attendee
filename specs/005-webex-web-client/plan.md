@@ -25,6 +25,13 @@ the setting and the adapter choice; live runs in a real meeting for everything W
 - **Captions**: "Closed captions are unavailable" for the guest. A transcription provider is needed.
 - **Leaving**: clicking the leave menu had no effect; `meeting.leave()` takes effect in under a second.
 
+- **Whole bots (two runs, 4.5 and 7 minutes)**: 70 to 74 seconds from creation to joining. Recording, transcript, chat in
+  both directions and leaving worked. The first recording was covered by Chrome's dialog for the desktop app and by the
+  cookie banner, so a Chrome policy blocks `webex:` links and the payload rejects cookies.
+- **Notifications**: Webex shows new messages, private ones included, in a corner of the meeting. The payload makes that
+  layer invisible. Checked on the page before joining, not yet with a real message.
+- **Not tried yet**: a lobby, several people talking, a shared screen.
+
 ## Decisions
 - **Not used: upstream PR 1232**, which gets a guest token with the client id and secret of Cisco's web client. That is
   acting as Cisco's application, and Cisco can end it at any time (FR-002).
