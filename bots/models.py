@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from accounts.models import Organization, User, UserRole
+from bots import voices
 from bots.bot_pod_creator.bot_pod_spec import BotPodSpecType
 from bots.credentials_encryption_utils import decrypt_credentials, encrypt_credentials
 from bots.storage import StorageAlias, download_blob_from_remote_storage, remote_storage_url
@@ -771,6 +772,10 @@ class TranscriptionSettings:
     def openai_max_utterance_seconds(self):
         # Longest utterance sent in one request; continuous speech is cut at this length.
         return self._settings.get("openai", {}).get("max_utterance_seconds", None)
+
+    def openai_detect_shared_microphones(self):
+        # Whether to ask the server to describe each voice, see bots/voices.py.
+        return self._settings.get("openai", {}).get("detect_shared_microphones", False)
 
     def gladia_code_switching_languages(self):
         return self._settings.get("gladia", {}).get("code_switching_languages", None)
@@ -2715,6 +2720,7 @@ class RecordingManager:
         if recording.state != RecordingStates.COMPLETE and recording.state != RecordingStates.FAILED:
             raise ValueError(f"Invalid state transition. Recording {recording.id} is in recording state {recording.get_state_display()}")
 
+        voices.settle(recording)
         recording.transcription_state = RecordingTranscriptionStates.COMPLETE
         recording.save()
 
@@ -2729,6 +2735,7 @@ class RecordingManager:
         if recording.state != RecordingStates.COMPLETE and recording.state != RecordingStates.FAILED and recording.state != RecordingStates.IN_PROGRESS and recording.state != RecordingStates.PAUSED:
             raise ValueError(f"Invalid state transition. Recording {recording.id} is in recording state {recording.get_state_display()}")
 
+        voices.settle(recording)
         recording.transcription_state = RecordingTranscriptionStates.FAILED
         recording.transcription_failure_data = failure_data
         recording.save()
@@ -2944,6 +2951,8 @@ class Utterance(models.Model):
     transcription_attempt_count = models.IntegerField(default=0)
     failure_data = models.JSONField(null=True, default=None)
     source_uuid = models.CharField(max_length=255, null=True, unique=True)
+    # Who is heard in the audio when several people may share the microphone, see bots/voices.py
+    voices = models.JSONField(null=True, default=None)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

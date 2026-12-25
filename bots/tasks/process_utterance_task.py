@@ -8,7 +8,8 @@ from celery import shared_task
 
 logger = logging.getLogger(__name__)
 
-from bots.models import Credentials, RecordingManager, TranscriptionFailureReasons, TranscriptionProviders, Utterance, WebhookTriggerTypes
+from bots import voices
+from bots.models import Credentials, RecordingManager, RecordingTranscriptionStates, TranscriptionFailureReasons, TranscriptionProviders, Utterance, WebhookTriggerTypes
 from bots.transcription_utils import get_openai_base_url, get_transcription_via_assemblyai_from_mp3, get_transcription_via_deepgram_from_audio_data, get_transcription_via_elevenlabs_from_mp3, is_retryable_failure
 from bots.utils import pcm_to_mp3
 from bots.webhook_payloads import utterance_webhook_payload
@@ -312,7 +313,15 @@ def get_transcription_via_openai(utterance):
         else:
             files["chunking_strategy"] = (None, chunking_strategy)
 
-    response = requests.post(url, headers=headers, files=files)
+    detect_shared_microphones = transcription_settings.openai_detect_shared_microphones() and utterance.async_transcription is None
+    if detect_shared_microphones:
+        files_with_voices = files | {"response_format": (None, "diarized_json"), "include[]": (None, "speaker_embeddings")}
+        response = requests.post(url, headers=headers, files=files_with_voices)
+        if response.status_code == 400:
+            logger.warning(f"The transcription server cannot describe voices, transcribing utterance {utterance.id} without them: {response.text}")
+            detect_shared_microphones = False
+    if not detect_shared_microphones:
+        response = requests.post(url, headers=headers, files=files)
 
     if response.status_code == 401:
         return None, {"reason": TranscriptionFailureReasons.CREDENTIALS_INVALID}
@@ -325,7 +334,13 @@ def get_transcription_via_openai(utterance):
     logger.info(f"OpenAI transcription completed successfully for utterance {utterance.id}.")
 
     # If diarized_json format, transform to Attendee's expected transcription schema
-    if response_format == "diarized_json":
+    if detect_shared_microphones:
+        transcription = {"transcript": result.get("text", "")}
+        # The vectors are deleted when the transcription ends, so a late utterance must not bring new ones
+        recording.refresh_from_db(fields=["transcription_state"])
+        if recording.transcription_state == RecordingTranscriptionStates.IN_PROGRESS:
+            utterance.voices = voices.from_diarized_json(result)
+    elif response_format == "diarized_json":
         transcription = transform_diarized_json_to_schema(result)
     else:
         transcription = {"transcript": result.get("text", "")}
