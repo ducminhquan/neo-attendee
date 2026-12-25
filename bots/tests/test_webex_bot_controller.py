@@ -137,6 +137,14 @@ class WebexBotControllerTest(WebexBotTestCase):
 
         self.assertIs(self.controller.get_bot_adapter(), self.controller.get_webex_bot_adapter.return_value)
 
+    def test_the_join_method_decides_which_adapter_is_used(self):
+        for join_method, expected_adapter in (("web_client", "WebexWebClientBotAdapter"), ("sdk", "WebexBotAdapter")):
+            with self.subTest(join_method=join_method), patch(f"bots.webex_bot_adapter.{expected_adapter}") as adapter_class:
+                self.bot.settings = {"webex_settings": {"join_method": join_method}}
+                controller = MagicMock(bot_in_db=self.bot)
+
+                self.assertIs(BotController.get_webex_bot_adapter(controller), adapter_class.return_value)
+
     def test_the_guest_token_is_created_from_the_project_service_app(self):
         self.add_service_app()
 

@@ -1,10 +1,39 @@
 # Webex
 
-Attendee bots can join Webex meetings. A Webex bot joins as a guest of your Webex organization, using Cisco's official [Webex Browser SDK](https://developer.webex.com/messaging/docs/sdks/browser).
+Attendee bots can join Webex meetings in two ways. Choose one with `webex_settings.join_method` when you create a bot:
 
-## Setup
+| | `web_client` | `sdk` |
+|---|---|---|
+| How it joins | Opens the meeting link in a browser and asks to join under the bot's name, like a person without a Webex account | As a guest of your Webex organization, using Cisco's official [Webex Browser SDK](https://developer.webex.com/messaging/docs/sdks/browser) |
+| Setup | None | A Webex Service App that an admin of your Webex organization has authorized |
+| Meeting chat | Reads messages to everyone and to the bot, writes to everyone | No |
+| When Webex changes its web page | Can stop working until Attendee is updated | Not affected |
 
-Every project that launches Webex bots needs a Webex Service App. You need a Webex organization on a paid plan to create a Service App.
+If you don't choose, the bot uses `sdk` when the project has an authorized Service App and `web_client` when it doesn't.
+
+```json
+{
+  "meeting_url": "https://acme.webex.com/acme/j.php?MTID=m0123456789abcdef0123456789abcdef",
+  "bot_name": "My Bot",
+  "webex_settings": {"join_method": "web_client"}
+}
+```
+
+## Joining through the browser
+
+The organization that hosts the meeting decides whether guests can join. Depending on its settings, the bot joins right away, waits in the lobby until the host admits it, or is refused. Webex shows it as an unverified participant.
+
+- **Meetings that require sign-in** can't be joined. The bot ends with a "login required" error.
+- **CAPTCHA.** Webex can ask guests for a CAPTCHA, mostly in personal rooms. The bot doesn't solve it and ends with a "blocked by captcha" error.
+- **Webex captions** are usually not available to guests. Set a transcription provider in `transcription_settings` to get a transcript.
+- **Per participant audio** comes from the 3 most recent speakers, where the SDK gives 8.
+- **Private messages can't be sent.** The bot reads messages sent only to it, but writes only to everyone.
+- **Incoming video can't be turned off**, so an audio only bot uses as much CPU as one that records video.
+- Attendee only uses what the web page itself loads. It doesn't sign in, and it doesn't use Webex credentials.
+
+## Setup for joining with the SDK
+
+Every project that launches Webex bots with the SDK needs a Webex Service App. You need a Webex organization on a paid plan to create a Service App.
 
 ### 1. Create a Service App
 
@@ -55,9 +84,9 @@ Also, Attendee refreshes each Service App's tokens weekly from the scheduler (`p
 
 The Webex bot is newly released and has a few limitations compared to the other bots.
 
-- **No chat.** Webex doesn't give guests access to the meeting chat, so the bot can't read or send chat messages.
+- **No chat with the SDK.** Webex doesn't give the SDK's guests access to the meeting chat, so the bot can't read or send chat messages. It can when it joins through the browser.
 - **No ability to set caption language.** Only the meeting host can set the language of Webex captions, so the bot cannot set the language.
 - **Only personal room and invitation links.** Joining by meeting number, and meetings on Webex's government or regional clouds, are not supported.
 - **No per participant video streaming.** Recording video works, but `websocket_settings.per_participant_video` is not supported for Webex.
-- **Per participant audio for up to 8 recent speakers.** Webex sends the audio of the 8 most recent speakers separately, so per participant audio and transcription stay accurate when people talk over each other. In meetings where more than 8 people take turns, someone who starts talking after a while may have the first second or so of their speech attributed to someone else.
+- **Per participant audio for up to 8 recent speakers.** With the SDK, Webex sends the audio of the 8 most recent speakers separately, so per participant audio and transcription stay accurate when people talk over each other. In meetings where more than 8 people take turns, someone who starts talking after a while may have the first second or so of their speech attributed to someone else.
 - **Delayed speech events.** Speech start and stop events arrive about a second late, because that is how quickly Webex reports who is speaking.
