@@ -188,7 +188,9 @@ async function waitUntilJoined() {
 }
 
 async function followWebClient() {
-    while (!(meeting = findMeeting())) await delay(WEB_CLIENT_POLL_INTERVAL_MS);
+    while (!findMeeting()) await delay(WEB_CLIENT_POLL_INTERVAL_MS);
+    // The variable of webex_chromedriver_page.js, whose functions work on it
+    meeting = findMeeting();
     listenToWebClientMeeting();
 
     await waitUntilJoined();
