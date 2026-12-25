@@ -406,3 +406,24 @@ class AlternateLaunchBotMethodTest(BotLauncherTestCase):
         self.primary.clean_up_finished.assert_called_once_with(self.bot)
         self.alternate.clean_up_finished.assert_called_once_with(self.bot)
         mock_launch_bot.assert_called_once_with(self.bot)
+
+
+class CeleryBotRunTimeTest(BotLauncherTestCase):
+    """A bot run as a Celery task must not be cut off by the task's one-hour soft_time_limit."""
+
+    @patch("bots.tasks.run_bot_task.run_bot.apply_async")
+    def test_bot_gets_the_default_four_hours(self, mock_apply_async):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("BOT_MAX_EXECUTION_SECONDS", None)
+            CeleryBotLauncher().launch(self.bot)
+        mock_apply_async.assert_called_once_with(args=[self.bot.id], soft_time_limit=4 * 3600)
+
+    @patch("bots.tasks.run_bot_task.run_bot.apply_async")
+    def test_limit_follows_the_environment_and_the_bot_max_uptime(self, mock_apply_async):
+        with patch.dict(os.environ, {"BOT_MAX_EXECUTION_SECONDS": "28800"}):
+            CeleryBotLauncher().launch(self.bot)
+        self.assertEqual(mock_apply_async.call_args.kwargs["soft_time_limit"], 28800)
+        self.bot.settings = {"automatic_leave_settings": {"max_uptime_seconds": 7200}}
+        self.bot.save()
+        CeleryBotLauncher().launch(self.bot)
+        self.assertEqual(mock_apply_async.call_args.kwargs["soft_time_limit"], 7200 + 3600)
