@@ -31,6 +31,7 @@ from .models import (
     TranscriptionProviders,
     TranscriptionSettings,
     TranscriptionTypes,
+    WebexJoinMethods,
     WebhookSecret,
     WebhookSubscription,
     WebhookTriggerTypes,
@@ -165,7 +166,20 @@ def create_bot_media_request_for_image(bot, image):
     )
 
 
-def validate_meeting_url_and_credentials(meeting_url, project):
+def resolve_webex_settings(webex_settings, meeting_url, project):
+    """
+    Picks how a Webex bot joins when the request leaves it open: with the project's Service App if it is authorized, and
+    otherwise through the browser, which needs no credentials. The choice is stored, so it doesn't change after creation.
+    """
+    if meeting_type_from_url(meeting_url) != MeetingTypes.WEBEX or (webex_settings or {}).get("join_method"):
+        return webex_settings
+
+    webex_service_app = project.webex_service_apps.first()
+    is_authorized = bool(webex_service_app and webex_service_app.refresh_token)
+    return {**(webex_settings or {}), "join_method": WebexJoinMethods.SDK if is_authorized else WebexJoinMethods.WEB_CLIENT}
+
+
+def validate_meeting_url_and_credentials(meeting_url, project, webex_settings=None):
     """
     Validates meeting URL format and required credentials.
     Returns error message if validation fails, None if validation succeeds.
@@ -178,7 +192,7 @@ def validate_meeting_url_and_credentials(meeting_url, project):
             settings_url = build_site_url(relative_url)
             return {"error": f"Zoom App credentials are required to create a Zoom bot. Please add Zoom credentials at {settings_url}"}
 
-    if meeting_type_from_url(meeting_url) == MeetingTypes.WEBEX:
+    if meeting_type_from_url(meeting_url) == MeetingTypes.WEBEX and (webex_settings or {}).get("join_method") != WebexJoinMethods.WEB_CLIENT:
         webex_service_app = project.webex_service_apps.first()
         if not webex_service_app or not webex_service_app.refresh_token:
             relative_url = reverse("bots:project-credentials", kwargs={"object_id": project.object_id})
@@ -255,7 +269,9 @@ def create_bot(data: dict, source: BotCreationSource, project: Project) -> tuple
     # Access the bot through the api key
     meeting_url = serializer.validated_data["meeting_url"]
 
-    error = validate_meeting_url_and_credentials(meeting_url, project)
+    webex_settings = resolve_webex_settings(serializer.validated_data["webex_settings"], meeting_url, project)
+
+    error = validate_meeting_url_and_credentials(meeting_url, project, webex_settings)
     if error:
         return None, error
 
@@ -299,6 +315,7 @@ def create_bot(data: dict, source: BotCreationSource, project: Project) -> tuple
         "google_meet_settings": google_meet_settings,
         "teams_settings": teams_settings,
         "zoom_settings": zoom_settings,
+        "webex_settings": webex_settings,
         "websocket_settings": websocket_settings,
         "callback_settings": callback_settings,
         "external_media_storage_settings": external_media_storage_settings,

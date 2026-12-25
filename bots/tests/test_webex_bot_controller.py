@@ -7,7 +7,7 @@ from accounts.models import Organization
 from bots.bot_controller.bot_controller import BotController
 from bots.bot_controller.gstreamer_pipeline import GstreamerPipeline
 from bots.bot_controller.main_thread_executor import MainThreadExecutor
-from bots.bots_api_utils import validate_meeting_url_and_credentials
+from bots.bots_api_utils import BotCreationSource, create_bot, resolve_webex_settings, validate_meeting_url_and_credentials
 from bots.models import Bot, Project, WebexServiceApp
 from bots.serializers import CreateBotSerializer
 from bots.webex_bot_adapter.webex_guest_token import WebexAuthError
@@ -56,6 +56,56 @@ class WebexBotCreationTest(WebexBotTestCase):
 
         with patch("bots.models.os.getenv", side_effect=lambda key, default=None: {"WEBEX_AUDIO_AND_VIDEO_BOT_CPU_REQUEST": "6"}.get(key, default)):
             self.assertEqual(bot.cpu_request(), "6")
+
+
+class WebexJoinMethodTest(WebexBotTestCase):
+    def create_bot(self, **data):
+        return create_bot(data={"meeting_url": WEBEX_URL, "bot_name": "Test Bot", **data}, source=BotCreationSource.API, project=self.project)
+
+    def test_without_a_service_app_the_bot_joins_through_the_browser(self):
+        self.add_service_app(refresh_token=None)  # entered but never authorized
+
+        bot, error = self.create_bot()
+
+        self.assertIsNone(error)
+        self.assertEqual(bot.settings["webex_settings"], {"join_method": "web_client"})
+        self.assertTrue(bot.use_webex_web_client())
+
+    def test_with_an_authorized_service_app_the_bot_joins_with_the_sdk(self):
+        self.add_service_app()
+
+        bot, error = self.create_bot()
+
+        self.assertIsNone(error)
+        self.assertFalse(bot.use_webex_web_client())
+
+    def test_the_browser_can_be_chosen_although_there_is_a_service_app(self):
+        self.add_service_app()
+
+        bot, error = self.create_bot(webex_settings={"join_method": "web_client"})
+
+        self.assertIsNone(error)
+        self.assertTrue(bot.use_webex_web_client())
+
+    def test_choosing_the_sdk_needs_an_authorized_service_app(self):
+        bot, error = self.create_bot(webex_settings={"join_method": "sdk"})
+
+        self.assertIsNone(bot)
+        self.assertIn("An authorized Webex Service App is required", error["error"])
+
+    def test_unknown_settings_are_rejected(self):
+        for webex_settings in ({"join_method": "phone"}, {"join_metod": "sdk"}):
+            with self.subTest(webex_settings=webex_settings):
+                bot, error = self.create_bot(webex_settings=webex_settings)
+
+                self.assertIsNone(bot)
+                self.assertIn("webex_settings", error)
+
+    def test_other_platforms_keep_empty_webex_settings(self):
+        self.assertEqual(resolve_webex_settings({}, "https://meet.google.com/abc-defg-hij", self.project), {})
+
+    def test_bots_created_before_the_setting_existed_use_the_sdk(self):
+        self.assertFalse(Bot(name="Old Bot", project=self.project, meeting_url=WEBEX_URL).use_webex_web_client())
 
 
 class WebexBotControllerTest(WebexBotTestCase):
