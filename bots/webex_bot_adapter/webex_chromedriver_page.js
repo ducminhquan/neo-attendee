@@ -373,8 +373,8 @@ function captureAudioSlot(stream) {
         audioSlots.push(slot);
         // A slot whose track has ended must not keep a member from the slots that replaced it
         forEachAudioFrame(stream.getAudioTracks()[0], (samples) => handleSlotAudio(slot, samples))
-            .catch((error) => console.error('Reading an audio slot failed', error))
-            .then(() => audioSlots.splice(audioSlots.indexOf(slot), 1));
+            .finally(() => audioSlots.splice(audioSlots.indexOf(slot), 1))
+            .catch((error) => console.error('Reading an audio slot failed', error));
     }
 }
 
