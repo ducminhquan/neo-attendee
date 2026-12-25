@@ -357,18 +357,22 @@ function addAudioSlot(remoteMedia) {
     element.srcObject = remoteMedia.stream;
     document.getElementById('remoteMedia').appendChild(element);
 
+    captureAudioSlot(remoteMedia.stream);
+}
+
+function captureAudioSlot(stream) {
     if (!audioContext) {
         audioContext = new AudioContext({ sampleRate: AUDIO_SAMPLE_RATE });
         mixedAudioDestination = audioContext.createMediaStreamDestination();
         forEachAudioFrame(mixedAudioDestination.stream.getAudioTracks()[0], handleAudio);
     }
-    audioContext.createMediaStreamSource(remoteMedia.stream).connect(mixedAudioDestination);
+    audioContext.createMediaStreamSource(stream).connect(mixedAudioDestination);
 
     if (wantsPerParticipantAudio) {
         const slot = { queue: [], memberScores: new Map(), memberId: null };
         audioSlots.push(slot);
         // A slot whose track has ended must not keep a member from the slots that replaced it
-        forEachAudioFrame(remoteMedia.stream.getAudioTracks()[0], (samples) => handleSlotAudio(slot, samples)).then(() => audioSlots.splice(audioSlots.indexOf(slot), 1));
+        forEachAudioFrame(stream.getAudioTracks()[0], (samples) => handleSlotAudio(slot, samples)).then(() => audioSlots.splice(audioSlots.indexOf(slot), 1));
     }
 }
 
