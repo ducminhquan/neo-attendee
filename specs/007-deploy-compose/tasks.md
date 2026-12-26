@@ -1,6 +1,6 @@
 # Tasks: Deploy on one machine with Docker Compose
 
-**Input**: `specs/002-deploy-compose/`
+**Input**: `specs/007-deploy-compose/`
 **Tests**: end-to-end verification in plan.md (no application code changes).
 
 - [x] T001 [US1] `deploy.docker-compose.yaml`: bind app, streamer and store ports to `BIND_ADDRESS`
