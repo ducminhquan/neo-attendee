@@ -68,6 +68,17 @@ This document lists all supported environment variables for the Attendee applica
 | `AWS_BOT_DEBUG_SCREENSHOT_STORAGE_BUCKET_NAME` | String | (Uses recording bucket) | S3 bucket name for storing bot debug screenshots. Falls back to `AWS_RECORDING_STORAGE_BUCKET_NAME` if not set. |
 | `USE_IRSA_FOR_S3_STORAGE` | Boolean | `false` | Use IRSA (IAM Roles for Service Accounts) for S3 authentication in EKS. Set to `true` when running on Kubernetes with IRSA. |
 
+### Deploy Compose file
+
+Read by `deploy.docker-compose.yaml` only (see [Self-hosting on one machine](self-hosting-compose.md)).
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `PUBLIC_HOST` | String | (None) | Host name other devices use to reach this machine. Added to `ALLOWED_HOSTS` and used in recording download links. Without it, links use `s3.localhost`. |
+| `BIND_ADDRESS` | String | `127.0.0.1` | Address the published ports listen on. |
+| `APP_PORT` | Integer | `8000` | Host port of the web app. |
+| `S3_PORT` | Integer | `9000` | Port of the bundled S3-compatible store. |
+
 ### Azure Blob Storage Configuration
 
 | Variable | Type | Default | Description |

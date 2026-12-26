@@ -22,6 +22,20 @@ logs: ## View the logs
 migrate: ## Run migrations
 	docker compose -f dev.docker-compose.yaml exec attendee-app-local python manage.py migrate
 
+DEPLOY_COMPOSE = docker compose -f dev.docker-compose.yaml -f deploy.docker-compose.yaml
+
+.PHONY: deploy-up
+deploy-up: ## Start the self-hosted deploy (see docs/self-hosting-compose.md)
+	$(DEPLOY_COMPOSE) up -d
+
+.PHONY: deploy-down
+deploy-down: ## Stop the self-hosted deploy (keeps data)
+	$(DEPLOY_COMPOSE) down
+
+.PHONY: deploy-logs
+deploy-logs: ## View the self-hosted deploy logs
+	$(DEPLOY_COMPOSE) logs -f
+
 .PHONY: lint
 lint: ## Run the ruff linter.
 	ruff check --fix
