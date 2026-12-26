@@ -1,0 +1,8 @@
+{% extends "account/_card.html" %}
+
+{% block title %}Sign up closed · Neo Attendee{% endblock %}
+{% block card_title %}Sign Up Closed{% endblock %}
+{% block card %}
+<p>We are sorry, but the sign up is currently closed. Ask an administrator to invite you, then sign in again.</p>
+<a href="{% url 'account_login' %}" class="btn btn-secondary">Back to sign in</a>
+{% endblock %}

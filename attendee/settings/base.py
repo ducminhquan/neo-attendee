@@ -14,6 +14,7 @@ import copy
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -45,6 +46,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "concurrency",
     "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.openid_connect",
     "drf_spectacular",
     "storages",
     "django_extensions",
@@ -84,6 +86,27 @@ SOCIALACCOUNT_ENABLED = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_LOGIN_ON_GET = False
 SOCIALACCOUNT_EMAIL_REQUIRED = True
+
+# Sign-in with Keycloak, see docs/keycloak.md. Off unless KEYCLOAK_ISSUER is set.
+KEYCLOAK_ISSUER = os.getenv("KEYCLOAK_ISSUER", "").rstrip("/")
+KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "neo-attendee")
+KEYCLOAK_SESSION_SECONDS = 12 * 60 * 60
+if KEYCLOAK_ISSUER:
+    SOCIALACCOUNT_PROVIDERS = {
+        "openid_connect": {
+            "OAUTH_PKCE_ENABLED": True,
+            "APPS": [
+                {
+                    "provider_id": "keycloak",
+                    "name": "Keycloak",
+                    "client_id": KEYCLOAK_CLIENT_ID,
+                    "secret": os.getenv("KEYCLOAK_CLIENT_SECRET", ""),
+                    # Where this server reaches Keycloak. The browser always uses KEYCLOAK_ISSUER.
+                    "settings": {"server_url": os.getenv("KEYCLOAK_INTERNAL_URL", "").rstrip("/") or KEYCLOAK_ISSUER},
+                }
+            ],
+        }
+    }
 
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 STATIC_URL = "static/"
@@ -474,7 +497,8 @@ if os.getenv("ENABLE_CSP", "false") == "true":
             "connect-src": ["'self'", "https://cdn.jsdelivr.net"],
             "frame-src": ["https://www.loom.com"],
             "base-uri": ["'self'"],
-            "form-action": ["'self'", "https://*.stripe.com"],
+            # Also covers where a submitted form redirects to: signing in with Keycloak and logging out.
+            "form-action": ["'self'", "https://*.stripe.com"] + (["{0.scheme}://{0.netloc}".format(urlsplit(KEYCLOAK_ISSUER))] if KEYCLOAK_ISSUER else []),
         },
     }
 

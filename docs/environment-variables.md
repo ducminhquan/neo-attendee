@@ -121,6 +121,11 @@ Read by `deploy.docker-compose.yaml` only (see [Self-hosting on one machine](sel
 |----------|------|---------|-------------|
 | `DISABLE_SIGNUP` | Boolean | `false` | Disable new user sign-ups. When `true`, only existing users can log in. |
 | `DJANGO_SSL_REQUIRE` | Boolean | `true` | Require HTTPS connections in production. Set to `false` for local development. |
+| `KEYCLOAK_ISSUER` | String | (None) | Realm address (`https://<host>/realms/<realm>`). Turns on sign-in with Keycloak. See [Sign in with Keycloak](keycloak.md). |
+| `KEYCLOAK_CLIENT_ID` | String | `neo-attendee` | Client ID in that realm. |
+| `KEYCLOAK_CLIENT_SECRET` | String | (None) | Client secret. Required when `KEYCLOAK_ISSUER` is set. |
+| `KEYCLOAK_INTERNAL_URL` | String | (Uses `KEYCLOAK_ISSUER`) | Realm address for requests from the server to Keycloak, when it differs from the public one. |
+| `TRUST_X_FORWARDED_PROTO` | Boolean | `false` | Development settings only: trust the `X-Forwarded-Proto` header. Set to `true` when an HTTPS proxy is the only way to reach the app. Production settings do this when `DJANGO_SSL_REQUIRE` is `true`. |
 | `ENABLE_GRANULAR_PERMISSIONS` | Boolean | `false` | Expose granular per-project permissions (viewing recording content, managing API keys) in the team management UI. When `false`, non-admin users are granted both permissions for every project they can access. |
 | `ENABLE_VIEWING_RECORDING_CONTENT` | Boolean | `true` | Allow viewing recording content (recordings, transcripts, chat messages) in the dashboard. When `false`, no user can view recording content, including admins. |
 
@@ -140,6 +145,7 @@ Read by `deploy.docker-compose.yaml` only (see [Self-hosting on one machine](sel
 | `DELIVER_WEBHOOK_CELERY_QUEUE` | String | `celery` | Celery queue name for webhook delivery. |
 | `LAUNCH_BOT_METHOD` | String | `celery` | Method to launch new bots: `celery`, `kubernetes`, `docker-compose-multi-host` or `ecs`. Any other value means `celery`. |
 | `ALTERNATE_LAUNCH_BOT_METHOD` | String | (None) | A second launch method, for migrating between methods. New bots are only launched with `LAUNCH_BOT_METHOD`, but bots still running under this method are found, cleaned up and terminated too. Ignored if it isn't one of the supported methods or equals `LAUNCH_BOT_METHOD`. |
+| `BOT_MAX_EXECUTION_SECONDS` | Integer | `14400` | Safety limit on how long one bot may run, for the `celery` and `docker-compose-multi-host` methods. A bot with `automatic_leave_settings.max_uptime_seconds` gets that plus one hour instead. Before this, a bot launched with `celery` was stopped after one hour by the task's soft time limit. |
 | `ECS_CLUSTER` | String | (None) | ECS cluster to run bot tasks in. Required for the `ecs` launch method. Bot tasks are tagged when they start, so the app's IAM role needs `ecs:TagResource` as well as `ecs:RunTask`. |
 | `ECS_TASK_DEFINITION` | String | (None) | Task definition (family, family:revision or ARN) for bot tasks. Required for the `ecs` launch method. The bot container must be essential. If bots reserve voice agent resources, it must also run the webpage streamer as a sidecar container, which the bot reaches at `localhost`. |
 | `ECS_BOT_CONTAINER_NAME` | String | `bot` | Name of the bot container in the ECS task definitions. |
@@ -186,8 +192,8 @@ Read by `deploy.docker-compose.yaml` only (see [Self-hosting on one machine](sel
 | `BOT_POD_NAMESPACE` | String | `attendee` | Kubernetes namespace for bot pods. |
 | `INTERNAL_SITE_DOMAIN` | String | (None) | Internal host (and optional port) that bot pods use for callbacks to the app, e.g. `attendee-app.<namespace>.svc.cluster.local:8000`. When set, in-cluster bot callbacks target it over HTTP, bypassing the public ingress (useful when bot pods are restricted by a NetworkPolicy). When unset, callbacks fall back to `EXTERNAL_WEBHOOK_SITE_DOMAIN` / `SITE_DOMAIN`. |
 | `USE_SECURE_COOKIE_FOR_SIGNED_IN_GOOGLE_MEET_BOTS` | Boolean | `true` | Add the Secure flag to the Google Meet SSO sign-in session cookie. Set to `false` when the Google Meet sign-in flow navigates over an HTTP url. |
-| `WEBEX_INTEGRATION_CLIENT_ID` | String | (None) | Client ID of the Webex Integration that issues the tokens of the projects' Webex Service Apps. Required for Webex bots. See [Webex Bots](webex.md#additional-setup-for-self-hosting). |
-| `WEBEX_INTEGRATION_CLIENT_SECRET` | String | (None) | Client secret of that Webex Integration. Required for Webex bots. |
+| `WEBEX_INTEGRATION_CLIENT_ID` | String | (None) | Client ID of the Webex Integration that issues the tokens of the projects' Webex Service Apps. Required for Webex bots that join with the SDK. See [Webex Bots](webex.md#additional-setup-for-self-hosting). |
+| `WEBEX_INTEGRATION_CLIENT_SECRET` | String | (None) | Client secret of that Webex Integration. Required for Webex bots that join with the SDK. |
 | `WEBPAGE_STREAMER_POD_NAMESPACE` | String | `attendee-webpage-streamer` | Kubernetes namespace for webpage streamer pods. |
 | `CHARGE_CREDITS_FOR_BOTS` | Boolean | `false` | Enable credit charging for bot operations. |
 | `CUSTOM_BOT_POD_SPEC_TYPES` | String | (Empty) | Comma-separated list of custom bot pod specification types. |

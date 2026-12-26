@@ -154,6 +154,20 @@ Then set the model your server serves when creating the bot:
 
 **Restricting endpoints.** On a shared instance, set `OPENAI_BASE_URL_PREFIX_ALLOWLIST` to a comma-separated list of URL prefixes (for example `https://api.openai.com/,https://api.groq.com/`). Base URLs outside the list can't be saved, and stored ones outside it are not called. End each prefix with `/` so that look-alike hosts don't match. When unset, any http or https URL is allowed.
 
+#### Shared microphones
+
+Participants are told apart by their platform account, so everyone in a meeting room appears as one speaker, the room. With an OpenAI-compatible server that returns speaker embeddings, such as [neo-sherpa-openai-stt](https://github.com/ducminhquan/neo-sherpa-openai-stt) 0.4 or later, Attendee can find such accounts by itself and tell the voices apart:
+
+```json
+"transcription_settings": {"openai": {"model": "gipformer-1.5", "detect_shared_microphones": true}}
+```
+
+In the [transcript](https://docs.attendee.dev/api-reference#tag/bots/get/api/v1/bots/{object_id}/transcript), entries of a shared microphone then have a `voices` list, for example `[{"voice": 2, "start_ms": 0, "end_ms": 4200, "text": "..."}]`. Voices are numbered within the participant's name from 1, in the order they first speak. For everyone else `voices` is `null`.
+
+- A microphone counts as shared once two people have each spoken clearly for 20 seconds, in at least two utterances.
+- While the meeting is running, numbers can still change as more is heard. Fetch the whole transcript again when it ends.
+- To compare voices, Attendee keeps a vector per voice and utterance during the meeting. The vectors describe people's voices, so they never appear in the API or in webhooks and are deleted when the transcription ends.
+
 ### Custom Async (Bring Your Own Platform)
 
 For Attendee self-hosters only. Lets you use your own self-hosted transcription service. See the [Custom Async Transcription](https://github.com/attendee-labs/attendee/blob/main/docs/custom_async_transcription.md) page for more details.

@@ -1,7 +1,7 @@
 <div id="webex-service-app-partial">
     <div class="card mt-4" id="webex-service-app-container">
         <div class="card-header">
-            <h5 class="mb-0">Webex Service App</h5>
+            <h2 class="h6 mb-0">Webex Service App</h2>
         </div>
         <div class="card-body">
             <div id="webex-service-app-status">
@@ -36,7 +36,7 @@
                         </button>
                     </form>
                 {% else %}
-                    <p>Add Service App needed to launch Webex Bots.</p>
+                    <p>Without a Service App, bots join Webex through the browser as guests. Add one to join with the Webex SDK.</p>
                     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#webexServiceAppModal">
                         Add Service App
                     </button>
@@ -50,7 +50,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">{% if webex_service_app %}Edit{% else %}Add{% endif %} Webex Service App</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <p class="text-muted small">

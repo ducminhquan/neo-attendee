@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from accounts.models import Organization, User, UserRole
+from bots import voices
 from bots.bot_pod_creator.bot_pod_spec import BotPodSpecType
 from bots.credentials_encryption_utils import decrypt_credentials, encrypt_credentials
 from bots.storage import StorageAlias, download_blob_from_remote_storage, remote_storage_url
@@ -639,6 +640,11 @@ class MeetingTypes(models.TextChoices):
     WEBEX = "webex"
 
 
+class WebexJoinMethods(models.TextChoices):
+    SDK = "sdk"
+    WEB_CLIENT = "web_client"
+
+
 class BotStates(models.IntegerChoices):
     READY = 1, "Ready"
     JOINING = 2, "Joining"
@@ -758,6 +764,18 @@ class TranscriptionSettings:
         if model == "gpt-4o-transcribe-diarize":
             return self._settings.get("openai", {}).get("chunking_strategy", "auto")
         return None
+
+    def openai_silence_duration_seconds(self):
+        # How long a speaker must be silent before their utterance is sent for transcription.
+        return self._settings.get("openai", {}).get("silence_duration_seconds", None)
+
+    def openai_max_utterance_seconds(self):
+        # Longest utterance sent in one request; continuous speech is cut at this length.
+        return self._settings.get("openai", {}).get("max_utterance_seconds", None)
+
+    def openai_detect_shared_microphones(self):
+        # Whether to ask the server to describe each voice, see bots/voices.py.
+        return self._settings.get("openai", {}).get("detect_shared_microphones", False)
 
     def gladia_code_switching_languages(self):
         return self._settings.get("gladia", {}).get("code_switching_languages", None)
@@ -1181,6 +1199,9 @@ class Bot(models.Model):
     def use_zoom_web_adapter(self):
         return self.settings.get("zoom_settings", {}).get("sdk", "native") == "web"
 
+    def use_webex_web_client(self):
+        return (self.settings.get("webex_settings") or {}).get("join_method") == WebexJoinMethods.WEB_CLIENT
+
     def zoom_meeting_settings(self):
         return self.settings.get("zoom_settings", {}).get("meeting_settings", {})
 
@@ -1361,7 +1382,7 @@ class Bot(models.Model):
 
         # Temporarily enabling this for all google meet meetings
         bot_meeting_type = meeting_type_from_url(self.meeting_url)
-        if (bot_meeting_type == MeetingTypes.GOOGLE_MEET or bot_meeting_type == MeetingTypes.TEAMS or (bot_meeting_type == MeetingTypes.ZOOM and self.use_zoom_web_adapter())) and self.recording_type() == RecordingTypes.AUDIO_AND_VIDEO:
+        if (bot_meeting_type == MeetingTypes.GOOGLE_MEET or bot_meeting_type == MeetingTypes.TEAMS or (bot_meeting_type == MeetingTypes.ZOOM and self.use_zoom_web_adapter()) or (bot_meeting_type == MeetingTypes.WEBEX and self.use_webex_web_client())) and self.recording_type() == RecordingTypes.AUDIO_AND_VIDEO:
             return True
 
         debug_settings = self.settings.get("debug_settings", {})
@@ -2699,6 +2720,7 @@ class RecordingManager:
         if recording.state != RecordingStates.COMPLETE and recording.state != RecordingStates.FAILED:
             raise ValueError(f"Invalid state transition. Recording {recording.id} is in recording state {recording.get_state_display()}")
 
+        voices.settle(recording)
         recording.transcription_state = RecordingTranscriptionStates.COMPLETE
         recording.save()
 
@@ -2713,6 +2735,7 @@ class RecordingManager:
         if recording.state != RecordingStates.COMPLETE and recording.state != RecordingStates.FAILED and recording.state != RecordingStates.IN_PROGRESS and recording.state != RecordingStates.PAUSED:
             raise ValueError(f"Invalid state transition. Recording {recording.id} is in recording state {recording.get_state_display()}")
 
+        voices.settle(recording)
         recording.transcription_state = RecordingTranscriptionStates.FAILED
         recording.transcription_failure_data = failure_data
         recording.save()
@@ -2928,6 +2951,8 @@ class Utterance(models.Model):
     transcription_attempt_count = models.IntegerField(default=0)
     failure_data = models.JSONField(null=True, default=None)
     source_uuid = models.CharField(max_length=255, null=True, unique=True)
+    # Who is heard in the audio when several people may share the microphone, see bots/voices.py
+    voices = models.JSONField(null=True, default=None)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

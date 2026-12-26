@@ -45,6 +45,7 @@ from .models import (
     RecordingTranscriptionStates,
     RecordingViews,
     TranscriptionProviders,
+    WebexJoinMethods,
     ZoomOAuthConnection,
     ZoomOAuthConnectionStates,
 )
@@ -404,6 +405,22 @@ TRANSCRIPTION_SETTINGS_SCHEMA = {
                         },
                     ],
                     "description": "The chunking strategy for transcription. Only applicable for gpt-4o-transcribe-diarize model. Defaults to auto. Can be 'auto' or a server_vad object with optional prefix_padding_ms, silence_duration_ms, and threshold parameters.",
+                },
+                "silence_duration_seconds": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 10,
+                    "description": "Seconds of silence after which a speaker's utterance is sent for transcription. Lower values make the transcript appear sooner (useful for live use). Defaults to 3.",
+                },
+                "max_utterance_seconds": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 300,
+                    "description": "Longest stretch of continuous speech sent in one transcription request; longer speech is split. Lower values make the transcript of long turns appear sooner. Defaults to the 19.2 MB buffer limit (100 to 300 seconds depending on the platform).",
+                },
+                "detect_shared_microphones": {
+                    "type": "boolean",
+                    "description": "Whether to find participants whose microphone is shared by several people, such as a meeting room, and tell their voices apart in the 'voices' field of the transcript. Needs a transcription server that returns speaker embeddings, such as neo-sherpa-openai-stt 0.4 or later; other servers transcribe as usual. Defaults to false.",
                 },
             },
             "required": ["model"],
@@ -894,6 +911,25 @@ TEAMS_SETTINGS_SCHEMA = {
 
 @extend_schema_field(TEAMS_SETTINGS_SCHEMA)
 class TeamsSettingsJSONField(serializers.JSONField):
+    pass
+
+
+WEBEX_SETTINGS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "join_method": {
+            "type": "string",
+            "enum": [method.value for method in WebexJoinMethods],
+            "description": "How the bot joins the meeting. 'sdk' joins with the project's Webex Service App. 'web_client' opens the meeting link in a browser and joins as a guest, which needs no Service App. If not specified, 'sdk' is used when the project has an authorized Service App and 'web_client' when it does not.",
+        },
+    },
+    "required": [],
+    "additionalProperties": False,
+}
+
+
+@extend_schema_field(WEBEX_SETTINGS_SCHEMA)
+class WebexSettingsJSONField(serializers.JSONField):
     pass
 
 
@@ -1934,6 +1970,23 @@ class CreateBotSerializer(BotValidationMixin, serializers.Serializer):
 
         return value
 
+    webex_settings = WebexSettingsJSONField(
+        help_text="The Webex-specific settings for the bot.",
+        required=False,
+        default=dict,
+    )
+
+    def validate_webex_settings(self, value):
+        if value is None:
+            return value
+
+        try:
+            jsonschema.validate(instance=value, schema=WEBEX_SETTINGS_SCHEMA)
+        except jsonschema.exceptions.ValidationError as e:
+            raise serializers.ValidationError(e.message)
+
+        return value
+
     zoom_settings = ZoomSettingsJSONField(
         help_text="The Zoom-specific settings for the bot.",
         required=False,
@@ -2201,6 +2254,13 @@ class BotSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class TranscriptVoiceSerializer(serializers.Serializer):
+    voice = serializers.IntegerField(allow_null=True, help_text="Number of the voice within speaker_name, from 1 in the order they first speak. Null when it could not be told. While the meeting is running, a later request may number the voices differently.")
+    start_ms = serializers.IntegerField(help_text="Relative to the utterance's timestamp_ms.")
+    end_ms = serializers.IntegerField(help_text="Relative to the utterance's timestamp_ms.")
+    text = serializers.CharField()
+
+
 class TranscriptUtteranceSerializer(serializers.Serializer):
     speaker_name = serializers.CharField()
     speaker_uuid = serializers.CharField()
@@ -2209,6 +2269,7 @@ class TranscriptUtteranceSerializer(serializers.Serializer):
     timestamp_ms = serializers.IntegerField()
     duration_ms = serializers.IntegerField()
     transcription = serializers.JSONField()
+    voices = TranscriptVoiceSerializer(many=True, allow_null=True, help_text="Who spoke, when several people share this participant's microphone; null otherwise. Needs transcription_settings.openai.detect_shared_microphones.")
 
 
 @extend_schema_serializer(

@@ -2,177 +2,23 @@
 
 {% load bot_filters %}
 
+{% block title %}{{ bot.name|default:bot.object_id }} · Neo Attendee{% endblock %}
 {% block content %}
-<style>
-    .detail-card {
-        margin-bottom: 1.5rem;
-    }
-    .timeline-item {
-        padding: 1rem;
-        border-left: 2px solid #dee2e6;
-        margin-left: 1rem;
-        position: relative;
-    }
-    .timeline-item::before {
-        content: '';
-        position: absolute;
-        left: -0.5rem;
-        top: 1.5rem;
-        width: 1rem;
-        height: 1rem;
-        background: #fff;
-        border: 2px solid #007bff;
-        border-radius: 50%;
-    }
-    .timeline-container {
-        max-height: 700px;
-        overflow-y: auto;
-    }
-    .recording-item {
-        border-radius: 0.25rem;
-        margin-bottom: 1rem;
-    }
-    .recording-container {
-        display: flex;
-        gap: 1rem;
-        height: 600px;  /* Fixed height for the container */
-    }
-    .transcript-column {
-        flex: 1;
-        overflow-y: auto;
-        padding: 1rem;
-        border: 1px solid #dee2e6;
-        border-radius: 0.25rem;
-    }
-    .video-column {
-        flex: 1;
-    }
-    .utterance-item {
-        margin-bottom: 1rem;
-        padding: 0.5rem;
-        border-bottom: 1px solid #eee;
-        display: flex;
-    }
-    .speaker-bar {
-        width: 4px;
-        margin-right: 10px;
-        border-radius: 2px;
-    }
-    .utterance-content {
-        flex: 1;
-    }
-    .utterance-timestamp {
-        font-size: 0.8rem;
-        color: #666;
-    }
-    .utterance-text {
-        margin-top: 0.25rem;
-    }
-    .highlighted {
-        background-color: #e2f0ff;
-    }
-    .word {
-        display: inline;
-    }
-    .bold {
-        font-weight: bold;
-    }
-    /* Speaker timeline */
-    .speaker-timeline-wrapper {
-        margin-top: 0.75rem;
-        border: 1px solid #dee2e6;
-        border-radius: 0.25rem;
-        padding: 0.75rem;
-        background: #fafafa;
-    }
-    .speaker-timeline-labels {
-        flex-shrink: 0;
-        max-width: 60px;
-        overflow: hidden;
-    }
-    .speaker-timeline-tracks {
-        flex: 1;
-        position: relative;
-        min-width: 0;
-    }
-    .speaker-timeline-label {
-        height: 22px;
-        line-height: 22px;
-        font-size: 0.7rem;
-        color: #555;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        padding-right: 6px;
-        margin-bottom: 2px;
-    }
-    .speaker-timeline-track {
-        height: 22px;
-        position: relative;
-        background: #eee;
-        border-radius: 3px;
-        margin-bottom: 2px;
-        cursor: pointer;
-    }
-    .speaker-timeline-bar {
-        position: absolute;
-        top: 2px;
-        height: calc(100% - 4px);
-        border-radius: 2px;
-        opacity: 0.8;
-        transition: opacity 0.15s;
-    }
-    .speaker-timeline-bar:hover {
-        opacity: 1;
-    }
-    .speaker-timeline-playhead {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background: #dc3545;
-        z-index: 10;
-        pointer-events: none;
-        transition: left 0.1s linear;
-    }
-    /* Override Bootstrap tab colors */
-    .nav-tabs .nav-link {
-        color: #6c757d !important; /* Light grey for non-active tabs */
-        border-right: 1px solid #dee2e6 !important; /* Add vertical separator */
-        border-radius: 0 !important; /* Remove rounded corners for cleaner separation */
-    }
-    .nav-tabs .nav-link.active {
-        color: #2e2f31 !important; /* Keep blue for active tab */
-        border-right: 1px solid #dee2e6 !important; /* Keep separator on active tab too */
-    }
-    .nav-tabs .nav-item:last-child .nav-link {
-        border-right: none !important; /* Remove border from last tab */
-    }
-    .resend-btn {
-        --bs-btn-padding-y: .2rem;
-        --bs-btn-padding-x: .55rem;
-        --bs-btn-font-size: .825rem;
-        --bs-btn-border-radius: .25rem;
-        line-height: 1.2;
-    }
-</style>
-
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        {% if bot.session_type == SessionTypes.BOT %}
-            <h2 class="mb-0">Bot Details</h2>
-            <a href="{% url 'projects:project-bots' project.object_id %}" 
-            class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to Bots
-            </a>
-        {% endif %}
-        {% if bot.session_type == SessionTypes.APP_SESSION %}
-            <h2 class="mb-0">App Session Details</h2>
-            <a href="{% url 'projects:project-app-sessions' project.object_id %}" 
-            class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to App Sessions
-            </a>
-        {% endif %}
+<div class="page">
+    <div class="page-head">
+        <div>
+            {% if bot.session_type == SessionTypes.BOT %}
+            <p class="crumbs"><a href="{% url 'projects:project-bots' project.object_id %}">Bots</a> / Bot</p>
+            <h1>{{ bot.name }}</h1>
+            {% else %}
+            <p class="crumbs"><a href="{% url 'projects:project-app-sessions' project.object_id %}">App Sessions</a> / App session</p>
+            <h1>{{ bot.object_id }}</h1>
+            {% endif %}
+            <div class="meta">
+                {% include 'projects/partials/_bot_state_badge.html' %}
+                <span><i class="bi bi-calendar3"></i> {{ bot.created_at|date:"M d, Y H:i" }}</span>
+            </div>
+        </div>
     </div>
 
     {% if not can_view_recording_content %}
@@ -184,42 +30,8 @@
         </div>
     {% endif %}
 
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <p><strong>ID:</strong> {{ bot.object_id }}</p>
-            {% if bot.session_type == SessionTypes.BOT %}
-                <p><strong>Name:</strong> {{ bot.name }}</p>
-            {% endif %}
-            <p><strong>Created:</strong> {{ bot.created_at|date:"M d, Y H:i" }}</p>
-            {% if bot.join_at %}
-                <p><strong>Join at:</strong> {{ bot.join_at|date:"M d, Y H:i" }}
-                {% if bot.calendar_event %}
-                    through &nbsp;<a href="{% url 'projects:project-calendar-event-detail' project.object_id bot.calendar_event.calendar.object_id bot.calendar_event.object_id %}" class="text-decoration-none"><i class="bi bi-calendar-event me-1"></i>{{ bot.calendar_event.name }}</a>
-                {% endif %}
-                </p>
-            {% endif %}
-        </div>
-        <div class="col-md-6">
-            {% if bot.session_type == SessionTypes.BOT %}
-                <p><strong>Meeting URL:</strong> {{ bot.meeting_url }}</p>
-            {% endif %}
-            <p><strong>Status:</strong> 
-                <span class="badge {% if bot.state == BotStates.READY %}bg-warning{% elif bot.state == BotStates.FATAL_ERROR %}bg-danger{% elif bot.state == BotStates.ENDED %}bg-secondary{% else %}bg-success{% endif %}">
-                    {{ bot.get_state_display }}
-                    {% if bot.sub_state %}
-                        - {{ bot.get_sub_state_display }}
-                    {% endif %}
-                </span>
-            </p>
-            {% if credits_consumed %}
-                <p><strong>Credits used:</strong> {{ credits_consumed|floatformat:2|default:"0.00" }}</p>
-            {% endif %}
-            {% if bot.deduplication_key %}
-                <p><strong>Deduplication Key:</strong> {{ bot.deduplication_key }}</p>
-            {% endif %}
-        </div>
-    </div>
-
+    <div class="detail-layout">
+    <div>
     <ul class="nav nav-tabs mb-3" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="recordings-tab" data-bs-toggle="tab" 
@@ -315,7 +127,7 @@
                                 <span class="badge bg-primary">{{ event.get_new_state_display }}</span>
                             </p>
                             {% if event.metadata %}
-                                <pre class="small mt-3"><span class="small">metadata: </span>{{ event.metadata|pretty_json }}</pre>
+                                <pre class="code-block mt-2 mb-0">{{ event.metadata|pretty_json }}</pre>
                             {% endif %}
                             {% if event.debug_screenshots.all %}
                                 <div class="mt-2">
@@ -366,16 +178,16 @@
             {% if chat_messages %}
                 <div class="chat-messages-log">
                     {% for message in chat_messages %}
-                        <div class="chat-message-item border rounded p-3 mb-3 bg-light">
-                            <div class="d-flex align-items-start gap-3">
-                                <div class="speaker-bar" style="background-color: {{ message.participant.uuid|participant_color }}; width: 4px; height: 100%; min-height: 40px; border-radius: 2px; flex-shrink: 0;"></div>
+                        <div class="chat-message-item">
+                            <div class="entry">
+                                <div class="speaker-bar" style="background-color: {{ message.participant.uuid|participant_color }}"></div>
                                 <div class="message-content flex-grow-1">
                                     <div class="message-header d-flex justify-content-between align-items-center mb-2">
                                         <span class="fw-semibold">{{ message.participant.full_name }}</span>
                                         <span class="text-muted small">{{ message.timestamp|epoch_to_datetime|date:"M d, Y H:i:s" }}</span>
                                     </div>
                                     <div class="message-text">
-                                        <div class="font-monospace" style="white-space: pre-wrap; line-height: 1.4;">{{ message.text }}</div>
+                                        <div style="white-space: pre-wrap;">{{ message.text }}</div>
                                     </div>
                                 </div>
                             </div>
@@ -419,7 +231,7 @@
                                     <td>
                                         {% if attempt.status != WebhookDeliveryAttemptStatus.PENDING %}
                                             <button 
-                                                class="btn resend-btn btn-outline-secondary"
+                                                class="btn btn-sm btn-secondary"
                                                 hx-post="{% url 'projects:resend-webhook-delivery-attempt' project.object_id attempt.idempotency_key %}"
                                                 hx-target="#webhook-status-{{ attempt.idempotency_key }}"
                                                 hx-swap="innerHTML"
@@ -493,9 +305,9 @@
         <div class="tab-pane fade" id="participants" role="tabpanel">
             <div class="participants-list">
                 {% for participant in participants %}
-                    <div class="participant-item border rounded p-3 mb-3 bg-light">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="speaker-bar" style="background-color: {{ participant.uuid|participant_color }}; width: 4px; height: 100%; min-height: 40px; border-radius: 2px; flex-shrink: 0;"></div>
+                    <div class="participant-item">
+                        <div class="entry">
+                            <div class="speaker-bar" style="background-color: {{ participant.uuid|participant_color }}"></div>
                             <div class="participant-content flex-grow-1">
                                 <div class="participant-header d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-semibold">
@@ -689,6 +501,22 @@
         </div>
         {% endif %}
 
+    </div>
+    </div>
+    <aside class="card">
+        <div class="card-body">
+            <h2 class="h6">Information</h2>
+            <dl class="facts">
+                {% if bot.session_type == SessionTypes.BOT %}<dt>Meeting</dt><dd>{{ bot.meeting_url }}</dd>{% endif %}
+                <dt>ID</dt><dd>{{ bot.object_id }}</dd>
+                <dt>Created</dt><dd>{{ bot.created_at|date:"M d, Y H:i" }}</dd>
+                {% if bot.join_at %}<dt>Join at</dt><dd>{{ bot.join_at|date:"M d, Y H:i" }}</dd>{% endif %}
+                {% if bot.join_at and bot.calendar_event %}<dt>Event</dt><dd><a href="{% url 'projects:project-calendar-event-detail' project.object_id bot.calendar_event.calendar.object_id bot.calendar_event.object_id %}">{{ bot.calendar_event.name|default:"Untitled event" }}</a></dd>{% endif %}
+                {% if credits_consumed %}<dt>Credits</dt><dd>{{ credits_consumed|floatformat:2|default:"0.00" }}</dd>{% endif %}
+                {% if bot.deduplication_key %}<dt>Dedup. key</dt><dd>{{ bot.deduplication_key }}</dd>{% endif %}
+            </dl>
+        </div>
+    </aside>
     </div>
 </div>
 {% endblock %}

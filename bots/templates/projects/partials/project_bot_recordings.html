@@ -9,7 +9,7 @@
                     <div class="transcript-column">
                         {% if recording.transcriptions|length > 1 %}
                             <div class="transcription-selector-wrapper mb-3">
-                                <select class="form-select form-select-sm transcription-selector" style="max-width: 300px;" onchange="switchTranscription(this)">
+                                <select class="form-select form-select-sm transcription-selector" aria-label="Transcription" style="max-width: 300px;" onchange="switchTranscription(this)">
                                     {% for transcription in recording.transcriptions %}
                                         <option value="{{ forloop.counter0 }}">
                                             {{ transcription.label }}
@@ -34,9 +34,8 @@
                                 </video>
                                 {% include 'projects/partials/project_bot_recording_speaker_timeline.html' with speaker_timeline=recording.speaker_timeline %}
                             {% else %}
-                                <div class="d-flex align-items-center justify-content-center bg-light border rounded" style="height: 300px;">
+                                <div class="card d-flex align-items-center justify-content-center p-3" style="height: 300px;">
                                     <div class="text-center">
-                                        <span class="visually-hidden">Recording...</span>
                                         <p class="text-muted mb-0">
                                             {% if recording.state == RecordingStates.IN_PROGRESS %}
                                                 Recording in progress...

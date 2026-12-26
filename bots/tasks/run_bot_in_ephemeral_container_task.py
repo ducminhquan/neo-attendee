@@ -4,6 +4,7 @@ import os
 import docker
 from celery import shared_task
 
+from bots.bot_launchers.run_time import bot_max_execution_seconds
 from bots.models import Bot
 
 logger = logging.getLogger(__name__)
@@ -75,20 +76,11 @@ def run_bot_in_ephemeral_container(self, bot_id: int):
 
         # Get bot to retrieve max_uptime_seconds (Bot.DoesNotExist propagates)
         bot = Bot.objects.get(id=bot_id)
-        automatic_leave_settings = bot.automatic_leave_settings()
-        bot_max_uptime = automatic_leave_settings.get("max_uptime_seconds")
+        max_execution_seconds = bot_max_execution_seconds(bot)
+        logger.info(f"Bot {bot_id} container timeout is {max_execution_seconds}s")
 
         # Container name
         container_name = bot.ephemeral_container_name()
-
-        # Calculate timeout = max_uptime_seconds + 1h (3600s) if defined, otherwise use default
-        if bot_max_uptime is not None:
-            max_execution_seconds = bot_max_uptime + 3600  # + 1h margin
-            logger.info(f"Bot {bot_id} has max_uptime_seconds={bot_max_uptime}, setting container timeout to {max_execution_seconds}s")
-        else:
-            # No max_uptime defined, use default (4h)
-            max_execution_seconds = int(os.getenv("BOT_MAX_EXECUTION_SECONDS", "14400"))
-            logger.info(f"Bot {bot_id} has no max_uptime_seconds, using default timeout {max_execution_seconds}s")
 
         # Command to execute in container with timeout
         # timeout forces stop after max_execution_seconds

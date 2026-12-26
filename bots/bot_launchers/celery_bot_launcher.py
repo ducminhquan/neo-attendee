@@ -17,7 +17,10 @@ class CeleryBotLauncher(BotLauncher):
     def launch(self, bot, *, allow_bot_runner_pool: bool = True) -> LaunchResult:
         from bots.tasks.run_bot_task import run_bot
 
-        run_bot.delay(bot.id)
+        from .run_time import bot_max_execution_seconds
+
+        # The task's own soft_time_limit (1 hour) would cut a longer meeting short, so give each bot its own limit
+        run_bot.apply_async(args=[bot.id], soft_time_limit=bot_max_execution_seconds(bot))
         return LaunchResult.launched()
 
     def is_running(self, bot) -> bool:

@@ -1,15 +1,16 @@
 {% extends 'projects/sidebar.html' %}
 
+{% block title %}Billing · Neo Attendee{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2>Billing</h2>
+<div class="page">
+    <div class="page-head"><h1>Billing</h1></div>
     
     <div class="card mb-4">
         <div class="card-body">
-            <p class="mb-1">Credit Balance</p>
-            <h3 class="{% if project.organization.credits < 0 %}text-danger{% elif project.organization.credits > 0 %}text-success{% endif %}">
+            <h2 class="h6 text-muted mb-1">Credit Balance</h2>
+            <p class="fs-2 fw-semibold mb-1 {% if project.organization.credits < 0 %}text-danger{% elif project.organization.credits > 0 %}text-success{% endif %}">
                 {{ project.organization.credits|floatformat:2|default:"0.00" }} credits
-            </h3>
+            </p>
             <p class="text-muted small">1 credit = 1 hour of bot usage</p>
             
             
@@ -60,7 +61,7 @@
             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#purchaseCreditsModal">
                 Purchase Credits
             </button>
-            <button type="button" class="btn btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#autopayModal">
+            <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#autopayModal">
                 Enable Autopay
             </button>
             {% endif %}
@@ -169,7 +170,7 @@
         </div>
     </div>
 
-    <h4>Transaction History</h4>
+    <h2 class="h5 mb-3">Transaction History</h2>
 
     <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Filter transactions">
         <a href="{% url 'projects:project-billing' project.object_id %}"
@@ -182,7 +183,7 @@
 
     {% if transactions %}
     <div class="table-responsive">
-        <table class="table">
+        <table class="table table-stack">
             <thead>
                 <tr>
                     <th>Date</th>
@@ -195,9 +196,9 @@
             <tbody>
                 {% for transaction in transactions %}
                 <tr>
-                    <td>{{ transaction.created_at|date:"M d, Y H:i" }}</td>
-                    <td>{{ transaction.description|default:"--" }}</td>
-                    <td>
+                    <td class="title-cell">{{ transaction.created_at|date:"M d, Y H:i" }}</td>
+                    <td data-label="Description">{{ transaction.description|default:"--" }}</td>
+                    <td data-label="Bot">
                         {% if transaction.bot %}
                         <a href="{% url 'projects:project-bot-detail' project.object_id transaction.bot.object_id %}">
                             {{ transaction.bot.name }}
@@ -206,52 +207,17 @@
                         N/A
                         {% endif %}
                     </td>
-                    <td class="{% if transaction.credits_delta < 0 %}text-danger{% else %}text-success{% endif %}">
+                    <td data-label="Amount" class="{% if transaction.credits_delta < 0 %}text-danger{% else %}text-success{% endif %}">
                         {{ transaction.credits_delta|floatformat:2 }}
                     </td>
-                    <td>{{ transaction.credits_after|floatformat:2 }}</td>
+                    <td data-label="Balance">{{ transaction.credits_after|floatformat:2 }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <!-- Pagination -->
-    {% if is_paginated %}
-    <nav aria-label="Transaction history pagination">
-        <ul class="pagination justify-content-center">
-            {% if page_obj.has_previous %}
-            <li class="page-item">
-                <a class="page-link" href="?page=1{% if filter_params.transaction_type %}&transaction_type={{ filter_params.transaction_type }}{% endif %}">&laquo; First</a>
-            </li>
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filter_params.transaction_type %}&transaction_type={{ filter_params.transaction_type }}{% endif %}">Previous</a>
-            </li>
-            {% endif %}
-
-            {% for i in paginator.page_range %}
-                {% if page_obj.number == i %}
-                <li class="page-item active">
-                    <span class="page-link">{{ i }}</span>
-                </li>
-                {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ i }}{% if filter_params.transaction_type %}&transaction_type={{ filter_params.transaction_type }}{% endif %}">{{ i }}</a>
-                </li>
-                {% endif %}
-            {% endfor %}
-
-            {% if page_obj.has_next %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filter_params.transaction_type %}&transaction_type={{ filter_params.transaction_type }}{% endif %}">Next</a>
-            </li>
-            <li class="page-item">
-                <a class="page-link" href="?page={{ paginator.num_pages }}{% if filter_params.transaction_type %}&transaction_type={{ filter_params.transaction_type }}{% endif %}">Last &raquo;</a>
-            </li>
-            {% endif %}
-        </ul>
-    </nav>
-    {% endif %}
+    {% include 'projects/partials/_pagination.html' %}
     
     {% else %}
     <div class="alert alert-info">

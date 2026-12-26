@@ -1,7 +1,7 @@
 {% load bot_filters %}
 <div class="modal-header">
   <h5 class="modal-title">Webhook Created</h5>
-  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
   <div class="alert alert-warning">
@@ -10,8 +10,9 @@
     to validate the signature of incoming webhook payloads using <a href="https://webhooks.fyi/security/hmac" target="_blank" rel="noopener noreferrer">HMAC</a>.
   </div>
   <div class="mb-3">
-    <label class="form-label">Webhook URL</label>
+    <label class="form-label" for="webhookUrlValue">Webhook URL</label>
     <input
+      id="webhookUrlValue"
       type="text"
       class="form-control"
       value="{{ url }}"
@@ -21,12 +22,12 @@
     />
   </div>
   <div class="mb-3">
-    <label class="form-label">Subscribed Triggers</label>
-    <input type="text" class="form-control" value="{{ triggers|map_trigger_types|join:", " }}"
+    <label class="form-label" for="webhookTriggersValue">Subscribed Triggers</label>
+    <input type="text" id="webhookTriggersValue" class="form-control" value="{{ triggers|map_trigger_types|join:", " }}"
     readonly tabindex="-1" style="pointer-events: none" />
   </div>
   <div class="mb-3">
-    <label class="form-label">Secret</label>
+    <label class="form-label" for="secretValue">Secret</label>
     <div class="input-group">
       <input
         type="text"
@@ -41,6 +42,7 @@
         class="btn btn-outline-secondary"
         type="button"
         onclick="copyWebhookSecret()"
+        aria-label="Copy webhook secret"
       >
         <i class="bi bi-clipboard"></i>
       </button>

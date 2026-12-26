@@ -1,5 +1,6 @@
 {% extends 'projects/sidebar.html' %}
 
+{% block title %}API Keys · Neo Attendee{% endblock %}
 {% block content %}    
     <!-- Create Modal -->
     <div class="modal" id="createApiKeyModal" tabindex="-1">
@@ -7,7 +8,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Create New API Key</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <form hx-post="{% url 'projects:create-api-key' project.object_id %}"
@@ -37,37 +38,32 @@
 
     <!-- Existing API Keys Table -->
 
-<div class="container mt-4">
-
-    <div class="table-responsive" id="apiKeysTable">
-        {% if api_keys %}
-            <div class="alert alert-info" role="alert">
-                <i class="bi bi-play-circle me-2"></i>
-                Not sure how to use your API key? Check out this 
-                <a href="#" class="alert-link" data-bs-toggle="modal" data-bs-target="#videoTutorialModal">quick video</a>!
-            </div>
-            <h2>API Keys</h2>
-            <!-- Create Button -->
-            <button class="btn btn-primary mb-3 mt-3" 
-                    data-bs-toggle="modal" 
-                    data-bs-target="#createApiKeyModal">
-                Create API Key
-            </button>
-
-            <table class="table">
+<div class="page" id="apiKeysTable">
+    <div class="page-head">
+        <h1>API Keys</h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createApiKeyModal"><i class="bi bi-plus-lg"></i> Create API Key</button>
+    </div>
+    {% if api_keys %}
+    <div class="alert alert-info" role="alert">
+        <i class="bi bi-play-circle me-2"></i>
+        Not sure how to use your API key? Check out this
+        <a href="#" class="alert-link" data-bs-toggle="modal" data-bs-target="#videoTutorialModal">quick video</a>.
+    </div>
+    <div class="table-responsive">
+            <table class="table table-stack">
                 <thead>
                     <tr>
                         <th>Name</th>
                         <th>Created</th>
-                        <th>Actions</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for key in api_keys %}
                     <tr>
-                        <td>{{ key.name }}</td>
-                        <td>{{ key.created_at|date:"M d, Y H:i" }}</td>
-                        <td>
+                        <td class="title-cell fw-semibold">{{ key.name }}</td>
+                        <td data-label="Created">{{ key.created_at|date:"M d, Y H:i" }}</td>
+                        <td data-label="Actions" class="text-end">
                             <button class="btn btn-danger btn-sm"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#deleteModal{{ key.object_id }}">
@@ -75,12 +71,12 @@
                             </button>
 
                             <!-- Delete Confirmation Modal -->
-                            <div class="modal" id="deleteModal{{ key.object_id }}" tabindex="-1">
+                            <div class="modal text-start" id="deleteModal{{ key.object_id }}" tabindex="-1">
                                 <div class="modal-dialog">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <h5 class="modal-title">Confirm Deletion</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                         </div>
                                         <div class="modal-body">
                                             <p>Are you sure you want to delete the API key "{{ key.name }}"? This action cannot be undone.</p>
@@ -106,19 +102,14 @@
                     {% endfor %}
                 </tbody>
             </table>
-        {% else %}
-            <h2>API Keys</h2>
-            <p class="text-center mt-4">No API keys found</p>
-            <p class="text-center">
-                <button class="btn btn-primary mb-3" 
-                    data-bs-toggle="modal" 
-                    data-bs-target="#createApiKeyModal">
-                    Create API Key
-                </button>
-            </p>
-        {% endif %}
-        </div>
     </div>
+    {% else %}
+    <div class="empty">
+        <i class="bi bi-key"></i>
+        <p>No API keys yet. Create one to call the API from your own code.</p>
+    </div>
+    {% endif %}
+</div>
 
     {% include 'projects/partials/video_tutorial_modal.html' with modal_title="Calling the API" loom_url="https://www.loom.com/embed/b738d02aabf84f489f0bfbadf71605e3?sid=ea605ea9-8961-4cc3-9ba9-10b7dbbb8034"  %}
 {% endblock %} 
