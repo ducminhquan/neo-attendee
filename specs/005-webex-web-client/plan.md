@@ -19,7 +19,8 @@ the setting and the adapter choice; live runs in a real meeting for everything W
   same events as the SDK we already use: members, active speaker, remote audio, destroy. So the new payload reuses the
   functions of `webex_chromedriver_page.js` instead of reading participants and speakers from the page.
 - **Audio**: 3 slots of 48 kHz mono. As with the SDK, Webex doesn't say who is in which slot, so the existing
-  attribution by active speaker is reused.
+  attribution by active speaker is reused. Webex can move a speaker to another of the three in the middle of a meeting
+  and leave the old slot silent (seen in a six person meeting on 2026-12-28).
 - **Chat**: public and private messages arrive as `event:conversation.inmeetingchat.activity`, already decrypted. Private
   ones have the tag `DIRECT`. The sender is a person id, not a member id. Sending goes through the chat panel.
 - **Captions**: "Closed captions are unavailable" for the guest. A transcription provider is needed.

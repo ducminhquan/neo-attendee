@@ -30,6 +30,9 @@ const SLOT_MEMBER_MIN_SCORE = 0.2;
 // once both are reported speaking and their scores briefly cross; without this margin the slots swapped members for
 // about a second each time (40 times in a 10 minute four person meeting, where Webex never moved anyone).
 const SLOT_MEMBER_SWITCH_MARGIN = 0.2;
+// How long a slot has to be silent before speech elsewhere counts as proof that its member is not in it any more. Longer
+// than the gaps between words, and short enough for the audio held back in the new slot to still be sent.
+const SLOT_SILENCE_MS = 500;
 // The RMS below which the adapter treats per participant audio as silence
 const AUDIBLE_RMS = 0.01;
 const AUDIO_ACTIVITY_REPORT_INTERVAL_MS = 1000;
@@ -259,8 +262,10 @@ async function forEachAudioFrame(track, onSamples) {
 // speaker's). It does not say which member is in which slot: the slots never report a source and the RTP packets carry
 // no contributing source. So each slot learns its member from the active speaker reports, as an average over the
 // frames where the slot is audible of whether each member was reported speaking. A new speaker in a slot takes it over
-// after about SLOT_MEMBER_TIME_CONSTANT_MS of their speech. Each frame is held back for perParticipantAudioUtteranceDelayMs,
-// so the reports that cover it have arrived, and then sent as the audio of the slot's member.
+// after about SLOT_MEMBER_TIME_CONSTANT_MS of their speech. Webex can also move a speaker to another slot and leave the
+// old one silent, so a silent slot loses the members who are reported speaking while another slot is audible. Each
+// frame is held back for perParticipantAudioUtteranceDelayMs, so the reports that cover it have arrived, and then sent
+// as the audio of the slot's member.
 const audioSlots = [];
 
 function isAudible(samples) {
@@ -269,14 +274,22 @@ function isAudible(samples) {
     return Math.sqrt(sumOfSquares / samples.length) >= AUDIBLE_RMS;
 }
 
-function updateSlotMemberScores(slot, samples) {
+function updateSlotMemberScores(slot, samples, now) {
     if (!isAudible(samples)) return;
+    slot.lastAudibleAt = now;
     const step = samples.length / (AUDIO_SAMPLE_RATE / 1000) / SLOT_MEMBER_TIME_CONSTANT_MS;
     for (const id of reportedSpeakerIds) {
         if (id !== meeting.members.selfId && !slot.memberScores.has(id)) slot.memberScores.set(id, 0);
     }
     for (const [id, score] of slot.memberScores) {
         slot.memberScores.set(id, score + step * ((reportedSpeakerIds.has(id) ? 1 : 0) - score));
+    }
+    for (const silentSlot of audioSlots) {
+        if (now - silentSlot.lastAudibleAt < SLOT_SILENCE_MS) continue;
+        for (const id of reportedSpeakerIds) {
+            const score = silentSlot.memberScores.get(id);
+            if (score) silentSlot.memberScores.set(id, score * (1 - step));
+        }
     }
 }
 
@@ -318,7 +331,7 @@ function forgetSlotMember(memberId) {
 
 function handleSlotAudio(slot, samples) {
     const now = Date.now();
-    updateSlotMemberScores(slot, samples);
+    updateSlotMemberScores(slot, samples, now);
     slot.queue.push({ samples, arrivedAt: now });
 
     while (slot.queue.length && now - slot.queue[0].arrivedAt >= initialData.perParticipantAudioUtteranceDelayMs) {
@@ -369,7 +382,7 @@ function captureAudioSlot(stream) {
     audioContext.createMediaStreamSource(stream).connect(mixedAudioDestination);
 
     if (wantsPerParticipantAudio) {
-        const slot = { queue: [], memberScores: new Map(), memberId: null };
+        const slot = { queue: [], memberScores: new Map(), memberId: null, lastAudibleAt: 0 };
         audioSlots.push(slot);
         // A slot whose track has ended must not keep a member from the slots that replaced it
         forEachAudioFrame(stream.getAudioTracks()[0], (samples) => handleSlotAudio(slot, samples))
