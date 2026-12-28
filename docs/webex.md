@@ -24,12 +24,37 @@ If you don't choose, the bot uses `sdk` when the project has an authorized Servi
 The organization that hosts the meeting decides whether guests can join. Depending on its settings, the bot joins right away, waits in the lobby until the host admits it, or is refused. Webex shows it as an unverified participant.
 
 - **Meetings that require sign-in** can't be joined. The bot ends with a "login required" error.
-- **CAPTCHA.** Webex can ask guests for a CAPTCHA, mostly in personal rooms. The bot doesn't solve it and ends with a "blocked by captcha" error.
+- **CAPTCHA.** Webex can ask guests for a CAPTCHA, mostly in personal rooms. The bot doesn't solve it. It waits until a person does, see [Answering a CAPTCHA](#answering-a-captcha).
 - **Webex captions** are usually not available to guests. Set a transcription provider in `transcription_settings` to get a transcript.
 - **Per participant audio** comes from the 3 most recent speakers, where the SDK gives 8.
 - **Private messages can't be sent.** The bot reads messages sent only to it, but writes only to everyone.
 - **Incoming video can't be turned off**, so an audio only bot uses as much CPU as one that records video.
 - Attendee only uses what the web page itself loads. It doesn't sign in, and it doesn't use Webex credentials.
+
+### Answering a CAPTCHA
+
+When Webex shows the bot a CAPTCHA, the picture appears on the bot's page in Attendee. Type the characters and click **Send**, and the bot goes on joining. After a wrong answer the next picture appears.
+
+To ask the users of your own application instead, poll the bot while its state is `joining`:
+
+```
+GET /api/v1/bots/bot_xxxxxxxxxxx/captcha
+```
+
+```json
+{
+  "captcha": {
+    "id": "Captcha_0a1b2c3d-0000-0000-0000-000000000000",
+    "image_base64": "iVBORw0KGgo...",
+    "previous_answer_was_wrong": false,
+    "expires_at": "2026-12-28T03:00:00Z"
+  }
+}
+```
+
+`captcha` is `null` while there is none. Show the picture to a person, and send back what they type with a `POST` to the same address: `{"id": "Captcha_0a1b...", "answer": "..."}`. For a different picture, send `{"id": "Captcha_0a1b...", "new_image": true}`.
+
+If nobody answers before `automatic_leave_settings.waiting_room_timeout_seconds` is over (15 minutes by default), the bot ends with a "blocked by captcha" error.
 
 ## Setup for joining with the SDK
 

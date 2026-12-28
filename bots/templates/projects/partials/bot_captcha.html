@@ -1,0 +1,36 @@
+<div id="bot-captcha" aria-live="polite"
+     hx-get="{% url 'projects:project-bot-captcha' project.object_id bot.object_id %}?shown={{ captcha.id|default:''|urlencode }}"
+     hx-trigger="every 2s"
+     hx-swap="outerHTML">
+    {% if captcha %}
+    <div class="card mb-3">
+        <div class="card-header">Webex asks for the characters in this picture</div>
+        <div class="card-body">
+            {% if captcha.previous_answer_was_wrong %}
+            <div class="alert alert-danger" role="alert">Those characters were wrong. Try the new picture.</div>
+            {% elif is_replaced %}
+            <div class="alert alert-warning" role="alert">That answer could not be used. Answer the picture below.</div>
+            {% endif %}
+            <form hx-post="{% url 'projects:project-bot-captcha' project.object_id bot.object_id %}"
+                  hx-target="#bot-captcha" hx-swap="outerHTML">
+                {% csrf_token %}
+                <input type="hidden" name="id" value="{{ captcha.id }}">
+                <img class="d-block border rounded mb-3" src="data:image/png;base64,{{ captcha.image_base64 }}" alt="CAPTCHA from Webex">
+                <label class="form-label" for="captcha-answer">Characters</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <input class="form-control w-auto" id="captcha-answer" name="answer" maxlength="100" required autofocus
+                           autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="captcha-help">
+                    <button type="submit" class="btn btn-primary">Send</button>
+                    <button type="submit" class="btn btn-secondary" name="new_image" value="true" formnovalidate>Different picture</button>
+                </div>
+                <div class="form-text" id="captcha-help">The bot joins once Webex accepts them. It waits until {{ captcha.expires_at|date:"H:i" }}.</div>
+            </form>
+        </div>
+    </div>
+    {% elif is_answered or is_replaced %}
+    <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+        <i class="bi bi-hourglass-top"></i>
+        <div>The answer was sent. If Webex accepts it, the bot goes on joining, and may have to wait until the host lets it in. If not, the next picture appears here.</div>
+    </div>
+    {% endif %}
+</div>

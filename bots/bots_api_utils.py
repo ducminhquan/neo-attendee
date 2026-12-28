@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
+from .captcha_store import CaptchaStore
 from .meeting_url_utils import meeting_type_from_url
 from .models import (
     Bot,
@@ -37,6 +38,7 @@ from .models import (
     WebhookTriggerTypes,
 )
 from .serializers import (
+    AnswerCaptchaSerializer,
     CreateBotSerializer,
     PatchBotSerializer,
     PatchBotTranscriptionSettingsSerializer,
@@ -78,11 +80,37 @@ def build_internal_site_url(path=""):
     return build_site_url(path)
 
 
-def send_sync_command(bot, command="sync"):
+def send_sync_command(bot, command="sync", **data):
     redis_client = redis.from_url(settings.REDIS_URL_WITH_PARAMS)
     channel = f"bot_{bot.id}"
-    message = {"command": command}
+    message = {"command": command, **data}
     redis_client.publish(channel, json.dumps(message))
+
+
+def get_bot_captcha(bot):
+    """The CAPTCHA that the bot is waiting for a person to answer, or None."""
+    if not BotEventManager.is_state_that_can_answer_captcha(bot.state):
+        return None
+    with CaptchaStore() as captcha_store:
+        return captcha_store.get(bot.id)
+
+
+def answer_bot_captcha(bot, data):
+    """Passes a person's answer on to the bot. Returns an error, or None."""
+    serializer = AnswerCaptchaSerializer(data=data)
+    if not serializer.is_valid():
+        return serializer.errors
+
+    captcha = get_bot_captcha(bot)
+    if captcha is None:
+        return {"error": "The bot is not waiting for an answer to a CAPTCHA"}
+    if captcha.id != serializer.validated_data["id"]:
+        return {"error": "This CAPTCHA has been replaced by another one"}
+
+    # The bot takes an empty answer as a request for another picture
+    answer = "" if serializer.validated_data["new_image"] else serializer.validated_data["answer"]
+    send_sync_command(bot, "answer_captcha", captcha_id=captcha.id, answer=answer)
+    return None
 
 
 def create_bot_chat_message_request(bot, chat_message_data):

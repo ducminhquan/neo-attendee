@@ -24,14 +24,16 @@ from accounts.models import User, UserRole
 
 from .bot_resource_usage_utils import DEFAULT_WINDOW as BOT_RESOURCE_USAGE_DEFAULT_WINDOW
 from .bot_resource_usage_utils import get_bot_resource_usage_data, user_can_view_bot_resource_usage
-from .bots_api_utils import BotCreationSource, build_site_url, create_bot, create_webhook_subscription
+from .bots_api_utils import BotCreationSource, answer_bot_captcha, build_site_url, create_bot, create_webhook_subscription, get_bot_captcha
 from .instance_health_alert_manager import get_alert_configs, update_alert_settings
 from .instance_health_utils import DEFAULT_WINDOW, get_instance_health_data, user_can_view_instance_health
 from .launch_bot_utils import launch_adhoc_bot_from_view
+from .meeting_url_utils import meeting_type_from_url
 from .models import (
     ApiKey,
     Bot,
     BotEvent,
+    BotEventManager,
     BotEventSubTypes,
     BotEventTypes,
     BotLogin,
@@ -46,6 +48,7 @@ from .models import (
     Credentials,
     CreditTransaction,
     InstanceHealthAlertsState,
+    MeetingTypes,
     Participant,
     ParticipantEvent,
     ParticipantEventTypes,
@@ -1115,10 +1118,46 @@ class ProjectBotDetailView(LoginRequiredMixin, ProjectUrlContextMixin, View):
                 "max_redis_connection_count": max_redis_connection_count,
                 "network_stats": network_stats,
                 "public_ip": public_ip,
+                "can_meet_captcha": can_meet_captcha(bot),
+                "captcha": get_bot_captcha(bot) if can_meet_captcha(bot) else None,
             }
         )
 
         return render(request, "projects/project_bot_detail.html", context)
+
+
+def can_meet_captcha(bot):
+    return BotEventManager.is_state_that_can_answer_captcha(bot.state) and meeting_type_from_url(bot.meeting_url) == MeetingTypes.WEBEX
+
+
+class ProjectBotCaptchaView(LoginRequiredMixin, View):
+    """The part of a bot's page that asks for the answer to a CAPTCHA. It polls get while the bot can meet one."""
+
+    def get(self, request, object_id, bot_object_id):
+        project = get_project_for_user(user=request.user, project_object_id=object_id)
+        bot = get_object_or_404(Bot, object_id=bot_object_id, project=project)
+
+        if not can_meet_captcha(bot):
+            # The bot got into the meeting or gave up. The rest of the page is out of date as well.
+            return HttpResponse(status=204, headers={"HX-Refresh": "true"})
+
+        captcha = get_bot_captcha(bot)
+        if request.GET.get("shown", "") == (captcha.id if captcha else ""):
+            # Nothing is swapped, so what the person has typed so far stays
+            return HttpResponse(status=204)
+        return self.render_captcha(request, project, bot, captcha=captcha, is_answered=captcha is None)
+
+    def post(self, request, object_id, bot_object_id):
+        project = get_project_for_user(user=request.user, project_object_id=object_id)
+        bot = get_object_or_404(Bot, object_id=bot_object_id, project=project)
+
+        if answer_bot_captcha(bot, request.POST):
+            # Someone else has answered, or there is another picture by now
+            return self.render_captcha(request, project, bot, captcha=get_bot_captcha(bot), is_replaced=True)
+        return self.render_captcha(request, project, bot, captcha=None, is_answered=True)
+
+    def render_captcha(self, request, project, bot, **context):
+        return render(request, "projects/partials/bot_captcha.html", {"project": project, "bot": bot, **context})
 
 
 class ProjectBotRecordingsView(LoginRequiredMixin, ProjectUrlContextMixin, View):

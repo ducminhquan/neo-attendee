@@ -1981,6 +1981,10 @@ class BotEventManager:
         return state == BotStates.JOINED_RECORDING or state == BotStates.JOINED_NOT_RECORDING or state == BotStates.JOINED_RECORDING_PERMISSION_DENIED or state == BotStates.JOINED_RECORDING_PAUSED
 
     @classmethod
+    def is_state_that_can_answer_captcha(cls, state: int):
+        return state == BotStates.JOINING or state == BotStates.WAITING_ROOM
+
+    @classmethod
     def is_state_that_can_admit_from_waiting_room(cls, state: int):
         return state == BotStates.JOINED_RECORDING or state == BotStates.JOINED_NOT_RECORDING or state == BotStates.JOINED_RECORDING_PERMISSION_DENIED or state == BotStates.JOINED_RECORDING_PAUSED
 

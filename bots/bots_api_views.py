@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 
 from . import voices
 from .authentication import ApiKeyAuthentication
-from .bots_api_utils import BotCreationSource, create_bot, create_bot_chat_message_reaction_request, create_bot_chat_message_request, create_bot_media_request_for_image, delete_bot, patch_bot, patch_bot_transcription_settings, patch_bot_voice_agent_settings, send_sync_command
+from .bots_api_utils import BotCreationSource, answer_bot_captcha, create_bot, create_bot_chat_message_reaction_request, create_bot_chat_message_request, create_bot_media_request_for_image, delete_bot, get_bot_captcha, patch_bot, patch_bot_transcription_settings, patch_bot_voice_agent_settings, send_sync_command
 from .launch_bot_utils import launch_adhoc_bot_from_view
 from .meeting_url_utils import meeting_type_from_url
 from .models import (
@@ -45,7 +45,9 @@ from .models import (
 )
 from .per_participant_video_snapshot_store import PerParticipantVideoSnapshotStore
 from .serializers import (
+    AnswerCaptchaSerializer,
     AsyncTranscriptionSerializer,
+    BotCaptchaSerializer,
     BotChatMessageReactionRequestSerializer,
     BotChatMessageRequestSerializer,
     BotImageSerializer,
@@ -1590,6 +1592,72 @@ class ChangeGalleryViewPageView(APIView):
 
         except Bot.DoesNotExist:
             return Response({"error": "Bot not found"}, status=status.HTTP_404_NOT_FOUND)
+
+
+class CaptchaView(APIView):
+    authentication_classes = [ApiKeyAuthentication]
+    throttle_classes = [ProjectPostThrottle]
+
+    @extend_schema(
+        operation_id="Get Captcha",
+        summary="Get the CAPTCHA the bot is waiting on",
+        description="Webex can ask a bot that joins through the browser for a CAPTCHA. Poll this while the bot is joining, show the image to a person, and send back what they type.",
+        responses={
+            200: OpenApiResponse(response=BotCaptchaSerializer, description="The CAPTCHA, or null if the bot is not waiting on one"),
+            404: OpenApiResponse(description="Bot not found"),
+        },
+        parameters=[
+            *TokenHeaderParameter,
+            OpenApiParameter(
+                name="object_id",
+                type=str,
+                location=OpenApiParameter.PATH,
+                description="Bot ID",
+                examples=[OpenApiExample("Bot ID Example", value="bot_xxxxxxxxxxx")],
+            ),
+        ],
+        tags=["Bots"],
+    )
+    def get(self, request, object_id):
+        try:
+            bot = Bot.objects.get(object_id=object_id, project=request.auth.project)
+        except Bot.DoesNotExist:
+            return Response({"error": "Bot not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response(BotCaptchaSerializer({"captcha": get_bot_captcha(bot)}).data)
+
+    @extend_schema(
+        operation_id="Answer Captcha",
+        summary="Answer the CAPTCHA the bot is waiting on",
+        description="Passes on what a person typed, or asks for a different image. Whether the answer was right shows in the next CAPTCHA: a wrong answer brings a new one with previous_answer_was_wrong set to true.",
+        request=AnswerCaptchaSerializer,
+        responses={
+            200: OpenApiResponse(description="The bot was given the answer"),
+            400: OpenApiResponse(description="Invalid input, the bot is not waiting on a CAPTCHA, or this CAPTCHA has been replaced by another one"),
+            404: OpenApiResponse(description="Bot not found"),
+        },
+        parameters=[
+            *TokenHeaderParameter,
+            OpenApiParameter(
+                name="object_id",
+                type=str,
+                location=OpenApiParameter.PATH,
+                description="Bot ID",
+                examples=[OpenApiExample("Bot ID Example", value="bot_xxxxxxxxxxx")],
+            ),
+        ],
+        tags=["Bots"],
+    )
+    def post(self, request, object_id):
+        try:
+            bot = Bot.objects.get(object_id=object_id, project=request.auth.project)
+        except Bot.DoesNotExist:
+            return Response({"error": "Bot not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        error = answer_bot_captcha(bot, request.data)
+        if error:
+            return Response(error, status=status.HTTP_400_BAD_REQUEST)
+        return Response(status=status.HTTP_200_OK)
 
 
 class PauseRecordingView(APIView):

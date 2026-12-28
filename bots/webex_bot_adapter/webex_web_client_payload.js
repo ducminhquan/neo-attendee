@@ -48,9 +48,15 @@ function nameInput() {
     return webClientElement('Name')?.shadowRoot?.querySelector('input');
 }
 
+// The fields drop the webdriver's keys, and only notice a value that is set through the prototype
+function typeInto(input, value) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+}
+
 // What the page needs before the bot can ask to join
 window.webexPreJoinState = () => {
-    if (meeting?.requiredCaptcha) return 'blocked_by_captcha';
+    if (captchaImage()) return captchaForm().querySelectorAll('mdc-input').length > 1 ? 'incorrect_password' : 'captcha';
     if (meeting?.passwordStatus === 'REQUIRED') return 'incorrect_password';
     if (meeting && nameInput() && webClientElement('join-button')) return 'ready';
     if (webClientElement('sign-in') && !webClientElement('join-button')) return 'login_required';
@@ -67,10 +73,8 @@ window.askToJoin = (botName) => {
     const joinButton = webClientElement('join-button');
     if (!input || !joinButton) return false;
 
-    // The field drops the webdriver's keys, and only notices a value that is set through the prototype
     if (input.value !== botName) {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, botName);
-        input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+        typeInto(input, botName);
         return false;
     }
 
@@ -78,6 +82,41 @@ window.askToJoin = (botName) => {
     joinButton.click();
     return true;
 };
+
+// ---------- CAPTCHA ----------
+
+// Webex shows it before it creates the meeting, so there is nothing about it in the SDK. When the meeting also needs a
+// password, the same form has a field for that.
+function captchaImage() {
+    return document.querySelector('form img[src*="/captchaservice/"]');
+}
+
+function captchaForm() {
+    return captchaImage()?.closest('form');
+}
+
+// The address of the picture has the id: /captchaservice/v1/captchas/<id>/verificationCodeImage
+window.webexCaptchaId = () => captchaImage()?.src.match(/\/captchas\/([^/?]+)/)?.[1] ?? null;
+
+window.loadedWebexCaptchaImage = () => (captchaImage()?.complete && captchaImage().naturalWidth ? captchaImage() : null);
+
+// Returns whether the answer has been submitted. The page needs a moment to accept what was typed.
+window.enterWebexCaptcha = (answer) => {
+    const input = captchaForm()?.querySelector('mdc-input')?.shadowRoot?.querySelector('input');
+    const submitButton = captchaForm()?.querySelector('mdc-button[type="submit"]');
+    if (!input || !submitButton) return false;
+
+    if (input.value !== answer) {
+        typeInto(input, answer);
+        return false;
+    }
+
+    if (submitButton.disabled) return false;
+    submitButton.click();
+    return true;
+};
+
+window.replaceWebexCaptcha = () => captchaForm()?.querySelector('mdc-button[prefix-icon="refresh-regular"]')?.click();
 
 // ---------- Chat ----------
 

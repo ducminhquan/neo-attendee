@@ -90,6 +90,11 @@ urlpatterns = [
         name="bot-admit-from-waiting-room",
     ),
     path(
+        "bots/<str:object_id>/captcha",
+        bots_api_views.CaptchaView.as_view(),
+        name="bot-captcha",
+    ),
+    path(
         "bots/<str:object_id>/change_gallery_view_page",
         bots_api_views.ChangeGalleryViewPageView.as_view(),
         name="bot-change-gallery-view-page",

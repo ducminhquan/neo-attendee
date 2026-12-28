@@ -52,6 +52,11 @@ urlpatterns = [
         name="project-bot-recordings",
     ),
     path(
+        "<str:object_id>/bots/<str:bot_object_id>/captcha",
+        projects_views.ProjectBotCaptchaView.as_view(),
+        name="project-bot-captcha",
+    ),
+    path(
         "<str:object_id>/credentials",
         projects_views.ProjectCredentialsView.as_view(),
         name="project-credentials",
