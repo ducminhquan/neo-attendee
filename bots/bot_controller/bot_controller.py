@@ -21,6 +21,7 @@ from bots.bot_controller.main_thread_executor import MainThreadExecutor
 from bots.bot_launchers import launcher_for_this_bot
 from bots.bot_sso_utils import create_google_meet_sign_in_session
 from bots.bots_api_utils import BotCreationSource
+from bots.captcha_store import CaptchaStore
 from bots.external_callback_utils import get_zoom_tokens
 from bots.meeting_url_utils import meeting_type_from_url, parse_zoom_registrant_token
 from bots.models import (
@@ -1494,6 +1495,9 @@ class BotController:
                 logger.info(f"Changing gallery view page for bot {self.bot_in_db.object_id}. Command: {command}")
                 self.bot_in_db.refresh_from_db()
                 self.change_gallery_view_page(next_page=(command == "change_gallery_view_page_next"))
+            elif command == "answer_captcha":
+                logger.info(f"Answering captcha for bot {self.bot_in_db.object_id}")
+                self.adapter.answer_captcha(data["captcha_id"], data["answer"])
             else:
                 logger.info(f"Unknown command: {command}")
 
@@ -2107,6 +2111,24 @@ class BotController:
 
         return {"remover_name": participant.full_name, "remover_uuid": participant.uuid, "remover_user_uuid": participant.user_uuid, "remover_is_host": participant.is_host}
 
+    def save_captcha(self, message):
+        # The timeout bounds how long the main loop can be held up. Without a saved captcha nobody can answer it, and the bot
+        # reports that it was blocked by one.
+        try:
+            with CaptchaStore(socket_timeout_seconds=2) as captcha_store:
+                if message["message"] == BotAdapter.Messages.CAPTCHA_GONE:
+                    captcha_store.delete(self.bot_in_db.id)
+                else:
+                    captcha_store.save(
+                        self.bot_in_db.id,
+                        captcha_id=message["captcha_id"],
+                        image_base64=message["image_base64"],
+                        previous_answer_was_wrong=message["previous_answer_was_wrong"],
+                        seconds_left=message["seconds_left"],
+                    )
+        except Exception as e:
+            logger.warning(f"Failed to save captcha for bot {self.bot_in_db.object_id}: {e}")
+
     def take_action_based_on_message_from_adapter(self, message):
         if message.get("message") == BotAdapter.Messages.SAVE_SCREENSHOT_AND_MHTML_FILE:
             logger.info("Received message to save screenshot and mhtml file")
@@ -2142,6 +2164,10 @@ class BotController:
                 event_sub_type=BotEventSubTypes.COULD_NOT_JOIN_UNABLE_TO_CONNECT_TO_MEETING,
             )
             self.cleanup()
+            return
+
+        if message.get("message") in (BotAdapter.Messages.CAPTCHA_SHOWN, BotAdapter.Messages.CAPTCHA_GONE):
+            self.save_captcha(message)
             return
 
         if message.get("message") == BotAdapter.Messages.BLOCKED_BY_CAPTCHA:

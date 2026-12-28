@@ -321,6 +321,100 @@ paths:
           description: Scheduled bot deleted successfully
         '404':
           description: Bot not found
+  /api/v1/bots/{object_id}/captcha:
+    get:
+      operationId: Get Captcha
+      description: Webex can ask a bot that joins through the browser for a CAPTCHA.
+        Poll this while the bot is joining, show the image to a person, and send back
+        what they type.
+      summary: Get the CAPTCHA the bot is waiting on
+      parameters:
+      - in: header
+        name: Authorization
+        schema:
+          type: string
+          default: Token YOUR_API_KEY_HERE
+        description: API key for authentication
+        required: true
+      - in: header
+        name: Content-Type
+        schema:
+          type: string
+          default: application/json
+        description: Should always be application/json
+        required: true
+      - in: path
+        name: object_id
+        schema:
+          type: string
+        description: Bot ID
+        required: true
+        examples:
+          BotIDExample:
+            value: bot_xxxxxxxxxxx
+            summary: Bot ID Example
+      tags:
+      - Bots
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotCaptcha'
+          description: The CAPTCHA, or null if the bot is not waiting on one
+        '404':
+          description: Bot not found
+    post:
+      operationId: Answer Captcha
+      description: 'Passes on what a person typed, or asks for a different image.
+        Whether the answer was right shows in the next CAPTCHA: a wrong answer brings
+        a new one with previous_answer_was_wrong set to true.'
+      summary: Answer the CAPTCHA the bot is waiting on
+      parameters:
+      - in: header
+        name: Authorization
+        schema:
+          type: string
+          default: Token YOUR_API_KEY_HERE
+        description: API key for authentication
+        required: true
+      - in: header
+        name: Content-Type
+        schema:
+          type: string
+          default: application/json
+        description: Should always be application/json
+        required: true
+      - in: path
+        name: object_id
+        schema:
+          type: string
+        description: Bot ID
+        required: true
+        examples:
+          BotIDExample:
+            value: bot_xxxxxxxxxxx
+            summary: Bot ID Example
+      tags:
+      - Bots
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerCaptchaRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          description: The bot was given the answer
+        '400':
+          description: Invalid input, the bot is not waiting on a CAPTCHA, or this
+            CAPTCHA has been replaced by another one
+        '404':
+          description: Bot not found
   /api/v1/bots/{object_id}/chat_messages:
     get:
       operationId: Get Chat Messages
@@ -1930,6 +2024,24 @@ components:
       description: |-
         * `add` - add
         * `remove` - remove
+    AnswerCaptchaRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          description: The id of the CAPTCHA that was shown to the person
+        answer:
+          type: string
+          description: The characters the person typed. Must come from a person.
+          maxLength: 100
+        new_image:
+          type: boolean
+          default: false
+          description: Set to true instead of sending an answer to get a different
+            image
+      required:
+      - id
     Bot:
       type: object
       properties:
@@ -1983,6 +2095,17 @@ components:
       - recording_state
       - state
       - transcription_state
+    BotCaptcha:
+      type: object
+      properties:
+        captcha:
+          allOf:
+          - $ref: '#/components/schemas/Captcha'
+          nullable: true
+          description: The CAPTCHA the bot is waiting for a person to answer, or null
+            if there is none
+      required:
+      - captcha
     BotChatMessageReactionRequestRequest:
       type: object
       properties:
@@ -2222,6 +2345,27 @@ components:
       enum:
       - connected
       - disconnected
+    Captcha:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifies this CAPTCHA. Send it back with the answer.
+        image_base64:
+          type: string
+          description: The base64-encoded PNG image to show to a person
+        previous_answer_was_wrong:
+          type: boolean
+          description: Whether this CAPTCHA replaces one that was answered wrongly
+        expires_at:
+          type: string
+          format: date-time
+          description: When the bot stops waiting for an answer and gives up joining
+      required:
+      - expires_at
+      - id
+      - image_base64
+      - previous_answer_was_wrong
     ChatMessage:
       type: object
       properties:

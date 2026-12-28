@@ -30,6 +30,10 @@
         </div>
     {% endif %}
 
+    {% if can_meet_captcha %}
+        {% include 'projects/partials/bot_captcha.html' %}
+    {% endif %}
+
     <div class="detail-layout">
     <div>
     <ul class="nav nav-tabs mb-3" role="tablist">

@@ -1149,6 +1149,28 @@ class BotChatMessageRequestSerializer(serializers.Serializer):
         return value
 
 
+class CaptchaSerializer(serializers.Serializer):
+    id = serializers.CharField(help_text="Identifies this CAPTCHA. Send it back with the answer.")
+    image_base64 = serializers.CharField(help_text="The base64-encoded PNG image to show to a person")
+    previous_answer_was_wrong = serializers.BooleanField(help_text="Whether this CAPTCHA replaces one that was answered wrongly")
+    expires_at = serializers.DateTimeField(help_text="When the bot stops waiting for an answer and gives up joining")
+
+
+class BotCaptchaSerializer(serializers.Serializer):
+    captcha = CaptchaSerializer(allow_null=True, help_text="The CAPTCHA the bot is waiting for a person to answer, or null if there is none")
+
+
+class AnswerCaptchaSerializer(serializers.Serializer):
+    id = serializers.CharField(help_text="The id of the CAPTCHA that was shown to the person")
+    answer = serializers.CharField(required=False, allow_blank=True, max_length=100, help_text="The characters the person typed. Must come from a person.")
+    new_image = serializers.BooleanField(default=False, help_text="Set to true instead of sending an answer to get a different image")
+
+    def validate(self, data):
+        if not data.get("answer") and not data["new_image"]:
+            raise serializers.ValidationError("Either answer or new_image is required.")
+        return data
+
+
 PER_PARTICIPANT_VIDEO_RESOLUTION_CHOICES = ["none", "360p", "720p", "1080p"]
 
 
