@@ -13,6 +13,7 @@ import redis
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,7 @@ class CaptchaStore:
         if raw_captcha is None:
             return None
         captcha = json.loads(raw_captcha)
-        return Captcha(**{**captcha, "expires_at": datetime.fromisoformat(captcha["expires_at"])})
+        return Captcha(**{**captcha, "expires_at": parse_datetime(captcha["expires_at"])})
 
     def delete(self, bot_id: int):
         self._redis_client.delete(self._key(bot_id))
