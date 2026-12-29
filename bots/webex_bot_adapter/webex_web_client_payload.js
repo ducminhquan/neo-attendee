@@ -235,7 +235,8 @@ async function followWebClient() {
     await waitUntilJoined();
     handleSelfGuestAdmitted();
     joinState.phase = 'joined';
-    send({ type: 'ChatStatusChange', change: 'ready_to_send' });
+    // The button can take more than ten seconds to appear after joining. The messages asked for until then wait for this report.
+    waitFor(() => webClientElement(CHAT_BUTTON), 'The chat button', Infinity).then(() => send({ type: 'ChatStatusChange', change: 'ready_to_send' }));
     if (wantsCaptions) await startCaptions();
 }
 
