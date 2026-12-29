@@ -101,3 +101,8 @@ custom/
 docker-compose.yaml
 .idea/
 bots/webex_bot_adapter/dev/out/
+
+# Impeccable and Claude Code: per-machine files
+.claude/settings.local.json
+.impeccable/*.local.json
+.impeccable/hook.*.json
