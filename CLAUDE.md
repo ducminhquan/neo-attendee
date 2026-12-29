@@ -20,6 +20,12 @@ Read `.specify/memory/constitution.md` first. It holds the project's principles.
   plugin marketplace when Claude Code asks).
 - Run `/ponytail-review` before opening a PR; `/ponytail-audit` for a whole-repo pass.
 
+## Interface work
+- Use `/impeccable` (`critique`, `polish`, `adapt`, ...) for templates and CSS. `PRODUCT.md` tells it who the product is
+  for; the look stays the one in `design-system/neo-attendee/MASTER.md`.
+- Its design checks run by themselves after edits to HTML and CSS (hooks in `.claude/settings.json`). Turn them off for
+  yourself with `IMPECCABLE_HOOK_DISABLED=1`, for everyone with `/impeccable hooks off`.
+
 ## Commands
 - Lint: `ruff check --fix && ruff format`
 - Tests: `python manage.py test` (CI runs it in Docker, see `.github/workflows/ci.yml`)
