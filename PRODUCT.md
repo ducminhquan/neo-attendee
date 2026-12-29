@@ -2,7 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Draft written from the repository's specs and docs. Lines marked _(inferred)_ are waiting for Quân's confirmation.
+Written from the repository's specs and docs. Lines marked _(inferred)_ are working assumptions nobody has confirmed yet;
+change them if they are wrong.
 
 ## Platform
 
